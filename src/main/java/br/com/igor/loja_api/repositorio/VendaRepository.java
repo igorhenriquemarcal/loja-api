@@ -17,4 +17,7 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
 
     // todas as vendas de um caixa com esse status (ex.: as FINALIZADAS, para somar o dinheiro)
     List<Venda> findByCaixaIdAndStatus(Long caixaId, StatusVenda status);
+
+    // SELECT COUNT(*) ... : quantas vendas com esse status o caixa tem
+    long countByCaixaIdAndStatus(Long caixaId, StatusVenda status);
 }

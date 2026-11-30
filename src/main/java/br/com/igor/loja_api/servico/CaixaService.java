@@ -1,18 +1,24 @@
 package br.com.igor.loja_api.servico;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.igor.loja_api.dto.AbrirCaixaRequest;
 import br.com.igor.loja_api.dto.CaixaResponse;
+import br.com.igor.loja_api.dto.FecharCaixaRequest;
 import br.com.igor.loja_api.dto.MovimentacaoRequest;
+import br.com.igor.loja_api.dto.ResumoCaixaResponse;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
 import br.com.igor.loja_api.modelo.Caixa;
 import br.com.igor.loja_api.modelo.FormaPagamento;
 import br.com.igor.loja_api.modelo.StatusCaixa;
 import br.com.igor.loja_api.modelo.StatusVenda;
+import br.com.igor.loja_api.modelo.TipoMovimentacao;
 import br.com.igor.loja_api.modelo.Venda;
 import br.com.igor.loja_api.repositorio.CaixaRepository;
 import br.com.igor.loja_api.repositorio.VendaRepository;
@@ -67,17 +73,63 @@ public class CaixaService {
         return CaixaResponse.de(caixa, dinheiroDasVendas);
     }
 
-    // encerra o turno: não pode sobrar venda pela metade
+    // encerra o turno com conferência: não pode sobrar venda pela metade
     @Transactional
-    public CaixaResponse fechar(Long id) {
+    public CaixaResponse fechar(Long id, FecharCaixaRequest dados) {
         Caixa caixa = buscarCaixa(id);
 
         if (vendaRepository.existsByCaixaIdAndStatus(id, StatusVenda.ABERTA)) {
             throw new IllegalArgumentException("O caixa tem venda ABERTA. Finalize ou cancele antes de fechar.");
         }
 
-        caixa.fechar();
-        return CaixaResponse.de(caixaRepository.save(caixa), dinheiroDasVendas(id));
+        BigDecimal dinheiroDasVendas = dinheiroDasVendas(id);
+        caixa.fechar(dados.valorContado(), caixa.dinheiroEmGaveta(dinheiroDasVendas));
+        return CaixaResponse.de(caixaRepository.save(caixa), dinheiroDasVendas);
+    }
+
+    // o "relatório de fechamento": funciona com o caixa aberto (parcial) ou fechado (final)
+    @Transactional(readOnly = true)
+    public ResumoCaixaResponse resumo(Long id) {
+        Caixa caixa = buscarCaixa(id);
+        List<Venda> finalizadas = vendaRepository.findByCaixaIdAndStatus(id, StatusVenda.FINALIZADA);
+
+        // começa todas as formas com zero, na ordem do enum (assim o JSON sempre mostra as 4)
+        Map<FormaPagamento, BigDecimal> totalPorForma = new LinkedHashMap<>();
+        for (FormaPagamento forma : FormaPagamento.values()) {
+            totalPorForma.put(forma, BigDecimal.ZERO);
+        }
+
+        BigDecimal totalVendido = BigDecimal.ZERO;
+        for (Venda venda : finalizadas) {
+            totalVendido = totalVendido.add(venda.getTotal());
+            for (FormaPagamento forma : FormaPagamento.values()) {
+                BigDecimal valor = venda.getTotalPagoEm(forma);
+                if (forma == FormaPagamento.DINHEIRO) {
+                    valor = valor.subtract(venda.getTroco());   // o troco voltou para o cliente
+                }
+                totalPorForma.merge(forma, valor, BigDecimal::add);   // soma no que já tinha
+            }
+        }
+
+        BigDecimal dinheiroDasVendas = totalPorForma.get(FormaPagamento.DINHEIRO);
+
+        return new ResumoCaixaResponse(
+                caixa.getId(),
+                caixa.getNumero(),
+                caixa.getOperador(),
+                caixa.getStatus(),
+                caixa.getDataHoraAbertura(),
+                caixa.getDataHoraFechamento(),
+                finalizadas.size(),
+                vendaRepository.countByCaixaIdAndStatus(id, StatusVenda.CANCELADA),
+                totalVendido,
+                totalPorForma,
+                caixa.getValorAbertura(),
+                caixa.getTotal(TipoMovimentacao.SUPRIMENTO),
+                caixa.getTotal(TipoMovimentacao.SANGRIA),
+                caixa.dinheiroEmGaveta(dinheiroDasVendas),
+                caixa.getValorContado(),
+                caixa.getDiferenca());
     }
 
     // quanto há em espécie na gaveta agora (usado pelo VendaService no estorno)

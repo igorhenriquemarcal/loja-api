@@ -21,7 +21,9 @@ public record CaixaResponse(
         BigDecimal totalSuprimentos,
         BigDecimal totalSangrias,
         BigDecimal dinheiroDasVendas,
-        BigDecimal dinheiroEmGaveta
+        BigDecimal dinheiroEmGaveta,
+        BigDecimal valorContado,
+        BigDecimal diferenca
 ) {
 
     // dinheiroDasVendas vem do service (o Caixa não conhece as vendas)
@@ -41,6 +43,8 @@ public record CaixaResponse(
                 caixa.getTotal(TipoMovimentacao.SUPRIMENTO),
                 caixa.getTotal(TipoMovimentacao.SANGRIA),
                 dinheiroDasVendas,
-                caixa.dinheiroEmGaveta(dinheiroDasVendas));
+                caixa.dinheiroEmGaveta(dinheiroDasVendas),
+                caixa.getValorContado(),
+                caixa.getDiferenca());
     }
 }

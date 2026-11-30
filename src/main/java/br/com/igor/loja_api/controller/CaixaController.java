@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.igor.loja_api.dto.AbrirCaixaRequest;
 import br.com.igor.loja_api.dto.CaixaResponse;
+import br.com.igor.loja_api.dto.FecharCaixaRequest;
 import br.com.igor.loja_api.dto.MovimentacaoRequest;
+import br.com.igor.loja_api.dto.ResumoCaixaResponse;
 import br.com.igor.loja_api.servico.CaixaService;
 
 @RestController
@@ -49,9 +51,15 @@ public class CaixaController {
         return caixaService.registrarSangria(id, dados);
     }
 
-    // POST /caixas/1/fechar  -> encerra o turno
+    // POST /caixas/1/fechar  -> encerra o turno com a conferência  { "valorContado": 185.00 }
     @PostMapping("/{id}/fechar")
-    public CaixaResponse fechar(@PathVariable Long id) {
-        return caixaService.fechar(id);
+    public CaixaResponse fechar(@PathVariable Long id, @Valid @RequestBody FecharCaixaRequest dados) {
+        return caixaService.fechar(id, dados);
+    }
+
+    // GET /caixas/1/resumo  -> relatório do turno: vendas por forma de pagamento e conferência da gaveta
+    @GetMapping("/{id}/resumo")
+    public ResumoCaixaResponse resumo(@PathVariable Long id) {
+        return caixaService.resumo(id);
     }
 }

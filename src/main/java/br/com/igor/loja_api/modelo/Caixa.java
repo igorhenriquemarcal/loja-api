@@ -38,6 +38,14 @@ public class Caixa {
 
     private LocalDateTime dataHoraFechamento;
 
+    // quanto o operador contou na gaveta ao fechar (vazio enquanto aberto)
+    @Column(precision = 10, scale = 2)
+    private BigDecimal valorContado;
+
+    // contado - esperado: a "quebra de caixa" (negativo = faltou dinheiro, positivo = sobrou)
+    @Column(precision = 10, scale = 2)
+    private BigDecimal diferenca;
+
     @Enumerated(EnumType.STRING)
     private StatusCaixa status;
 
@@ -106,9 +114,12 @@ public class Caixa {
         return movimentacoes;
     }
 
-    // encerra o turno
-    public void fechar() {
+    // encerra o turno com a CONFERÊNCIA: o operador conta o dinheiro da gaveta e informa o valor.
+    // a diferença é REGISTRADA (não impede o fechamento): negativa = faltou, positiva = sobrou
+    public void fechar(BigDecimal valorContado, BigDecimal dinheiroEsperado) {
         garantirAberto();
+        this.valorContado = valorContado;
+        this.diferenca = valorContado.subtract(dinheiroEsperado);
         status = StatusCaixa.FECHADO;
         dataHoraFechamento = LocalDateTime.now();
     }
@@ -146,6 +157,14 @@ public class Caixa {
 
     public LocalDateTime getDataHoraFechamento() {
         return dataHoraFechamento;
+    }
+
+    public BigDecimal getValorContado() {
+        return valorContado;
+    }
+
+    public BigDecimal getDiferenca() {
+        return diferenca;
     }
 
     public StatusCaixa getStatus() {

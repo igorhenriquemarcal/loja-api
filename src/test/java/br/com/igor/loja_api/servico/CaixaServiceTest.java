@@ -21,6 +21,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import br.com.igor.loja_api.dto.AbrirCaixaRequest;
 import br.com.igor.loja_api.dto.CaixaResponse;
+import br.com.igor.loja_api.dto.FecharCaixaRequest;
+import br.com.igor.loja_api.dto.ResumoCaixaResponse;
 import br.com.igor.loja_api.dto.MovimentacaoRequest;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
 import br.com.igor.loja_api.modelo.Alimento;
@@ -46,6 +48,9 @@ class CaixaServiceTest {
     private CaixaService caixaService;
 
     private final AbrirCaixaRequest pedidoCaixa1 = new AbrirCaixaRequest(1, "Ana", new BigDecimal("100.00"));
+
+    // o operador contou exatamente o fundo de troco (R$ 100,00)
+    private final FecharCaixaRequest contagem = new FecharCaixaRequest(new BigDecimal("100.00"));
 
     @Test
     @DisplayName("abrir: cria o turno ABERTO com o fundo de troco")
@@ -78,10 +83,11 @@ class CaixaServiceTest {
         when(vendaRepository.existsByCaixaIdAndStatus(1L, StatusVenda.ABERTA)).thenReturn(false);
         when(caixaRepository.save(caixa)).thenReturn(caixa);
 
-        CaixaResponse resposta = caixaService.fechar(1L);
+        CaixaResponse resposta = caixaService.fechar(1L, contagem);
 
         assertEquals(StatusCaixa.FECHADO, resposta.status());
         assertNotNull(resposta.dataHoraFechamento());
+        assertEquals(new BigDecimal("0.00"), resposta.diferenca());   // contou 100, esperava 100: bateu
     }
 
     @Test
@@ -91,7 +97,7 @@ class CaixaServiceTest {
         when(caixaRepository.findById(1L)).thenReturn(Optional.of(caixa));
         when(vendaRepository.existsByCaixaIdAndStatus(1L, StatusVenda.ABERTA)).thenReturn(true);
 
-        assertThrows(IllegalArgumentException.class, () -> caixaService.fechar(1L));
+        assertThrows(IllegalArgumentException.class, () -> caixaService.fechar(1L, contagem));
 
         assertEquals(StatusCaixa.ABERTO, caixa.getStatus());
         verify(caixaRepository, never()).save(any());
@@ -101,11 +107,11 @@ class CaixaServiceTest {
     @DisplayName("fechar: caixa já fechado não fecha de novo")
     void fecharDuasVezes() {
         Caixa caixa = new Caixa(1, "Ana", new BigDecimal("100.00"));
-        caixa.fechar();
+        caixa.fechar(BigDecimal.ZERO, BigDecimal.ZERO);
         when(caixaRepository.findById(1L)).thenReturn(Optional.of(caixa));
         when(vendaRepository.existsByCaixaIdAndStatus(1L, StatusVenda.ABERTA)).thenReturn(false);
 
-        assertThrows(IllegalArgumentException.class, () -> caixaService.fechar(1L));
+        assertThrows(IllegalArgumentException.class, () -> caixaService.fechar(1L, contagem));
     }
 
     @Test
@@ -113,7 +119,7 @@ class CaixaServiceTest {
     void fecharCaixaInexistente() {
         when(caixaRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(RecursoNaoEncontradoException.class, () -> caixaService.fechar(99L));
+        assertThrows(RecursoNaoEncontradoException.class, () -> caixaService.fechar(99L, contagem));
     }
 
     // ---------------------------------------------------------------- sangria e suprimento
@@ -189,11 +195,54 @@ class CaixaServiceTest {
     @DisplayName("sangria e suprimento: caixa FECHADO não aceita")
     void movimentacaoEmCaixaFechado() {
         Caixa caixa = new Caixa(1, "Ana", new BigDecimal("100.00"));
-        caixa.fechar();
+        caixa.fechar(BigDecimal.ZERO, BigDecimal.ZERO);
         when(caixaRepository.findById(1L)).thenReturn(Optional.of(caixa));
         MovimentacaoRequest pedido = new MovimentacaoRequest(new BigDecimal("10.00"), "Teste");
 
         assertThrows(IllegalArgumentException.class, () -> caixaService.registrarSuprimento(1L, pedido));
         assertThrows(IllegalArgumentException.class, () -> caixaService.registrarSangria(1L, pedido));
+    }
+
+    // ---------------------------------------------------------------- fechamento e resumo
+
+    @Test
+    @DisplayName("fechar: contagem com R$ 5,00 a menos registra diferença de -5.00, mas fecha mesmo assim")
+    void fecharComFalta() {
+        Caixa caixa = new Caixa(1, "Ana", new BigDecimal("100.00"));
+        // venda de 60 paga com 100 em dinheiro: +60 na gaveta -> esperado 160
+        Venda venda = vendaFinalizada(caixa, FormaPagamento.DINHEIRO, "100.00");
+        when(caixaRepository.findById(1L)).thenReturn(Optional.of(caixa));
+        when(vendaRepository.existsByCaixaIdAndStatus(1L, StatusVenda.ABERTA)).thenReturn(false);
+        when(vendaRepository.findByCaixaIdAndStatus(1L, StatusVenda.FINALIZADA)).thenReturn(List.of(venda));
+        when(caixaRepository.save(caixa)).thenReturn(caixa);
+
+        CaixaResponse resposta = caixaService.fechar(1L, new FecharCaixaRequest(new BigDecimal("155.00")));
+
+        assertEquals(StatusCaixa.FECHADO, resposta.status());
+        assertEquals(new BigDecimal("155.00"), resposta.valorContado());
+        assertEquals(new BigDecimal("-5.00"), resposta.diferenca());   // faltaram 5
+    }
+
+    @Test
+    @DisplayName("resumo: soma as vendas por forma de pagamento (dinheiro já sem o troco) e confere a gaveta")
+    void resumoPorFormaDePagamento() {
+        Caixa caixa = new Caixa(1, "Ana", new BigDecimal("100.00"));
+        Venda emDinheiro = vendaFinalizada(caixa, FormaPagamento.DINHEIRO, "100.00");   // 60, troco 40
+        Venda noPix = vendaFinalizada(caixa, FormaPagamento.PIX, "60.00");              // 60
+        caixa.registrarSangria(new BigDecimal("50.00"), "Cofre", new BigDecimal("60.00"));
+        when(caixaRepository.findById(1L)).thenReturn(Optional.of(caixa));
+        when(vendaRepository.findByCaixaIdAndStatus(1L, StatusVenda.FINALIZADA)).thenReturn(List.of(emDinheiro, noPix));
+        when(vendaRepository.countByCaixaIdAndStatus(1L, StatusVenda.CANCELADA)).thenReturn(1L);
+
+        ResumoCaixaResponse resumo = caixaService.resumo(1L);
+
+        assertEquals(2, resumo.quantidadeVendas());
+        assertEquals(1, resumo.quantidadeCanceladas());
+        assertEquals(new BigDecimal("120.00"), resumo.totalVendido());
+        assertEquals(new BigDecimal("60.00"), resumo.totalPorForma().get(FormaPagamento.DINHEIRO));
+        assertEquals(new BigDecimal("60.00"), resumo.totalPorForma().get(FormaPagamento.PIX));
+        assertEquals(BigDecimal.ZERO, resumo.totalPorForma().get(FormaPagamento.CARTAO_CREDITO));
+        // gaveta: 100 de fundo + 60 das vendas em dinheiro - 50 de sangria
+        assertEquals(new BigDecimal("110.00"), resumo.dinheiroEsperado());
     }
 }

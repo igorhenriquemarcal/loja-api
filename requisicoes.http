@@ -238,14 +238,48 @@ Content-Type: application/json
 
 ### 5.2 ERRO esperado (400): fechar caixa com venda aberta
 POST {{base}}/caixas/{{caixaId}}/fechar
+Content-Type: application/json
 
-### 5.3 Cancelar a venda aberta
-POST {{base}}/vendas/{{vendaAberta}}/cancelar
+{
+  "valorContado": 0.00
+}
 
-### 5.4 Fechar o caixa
+### 5.3 Na venda aberta: 1 Arroz (R$ 30,00)
+POST {{base}}/vendas/{{vendaAberta}}/itens
+Content-Type: application/json
+
+{
+  "codigoBarras": "7891234567895",
+  "quantidade": 1
+}
+
+### 5.4 Cliente paga com uma nota de R$ 50,00 (troco 20)
+POST {{base}}/vendas/{{vendaAberta}}/pagamentos
+Content-Type: application/json
+
+{
+  "forma": "DINHEIRO",
+  "valor": 50.00
+}
+
+### 5.5 Finalizar
+POST {{base}}/vendas/{{vendaAberta}}/finalizar
+
+### 5.6 Resumo PARCIAL do caixa (1 venda de 30 em dinheiro, 1 cancelada, gaveta esperada 30.00)
+GET {{base}}/caixas/{{caixaId}}/resumo
+
+### 5.7 Fechar o caixa: o operador contou R$ 25,00 (faltaram 5 -> diferenca -5.00)
 POST {{base}}/caixas/{{caixaId}}/fechar
+Content-Type: application/json
 
-### 5.5 ERRO esperado (400): vender num caixa fechado
+{
+  "valorContado": 25.00
+}
+
+### 5.8 Resumo FINAL (status FECHADO, valorContado 25.00, diferenca -5.00)
+GET {{base}}/caixas/{{caixaId}}/resumo
+
+### 5.9 ERRO esperado (400): vender num caixa fechado
 POST {{base}}/vendas
 Content-Type: application/json
 

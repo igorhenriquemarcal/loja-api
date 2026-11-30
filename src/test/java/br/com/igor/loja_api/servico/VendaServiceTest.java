@@ -230,7 +230,7 @@ class VendaServiceTest {
     void cancelarVendaDeCaixaFechado() {
         when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
         vendaService.finalizar(1L);   // arroz 48
-        caixa.fechar();               // o turno acabou e o caixa foi conferido
+        caixa.fechar(BigDecimal.ZERO, BigDecimal.ZERO);               // o turno acabou e o caixa foi conferido
 
         assertThrows(IllegalArgumentException.class, () -> vendaService.cancelar(1L));
 
@@ -255,7 +255,7 @@ class VendaServiceTest {
     @Test
     @DisplayName("abrir venda num caixa FECHADO é recusado e nada é gravado")
     void abrirVendaEmCaixaFechado() {
-        caixa.fechar();
+        caixa.fechar(BigDecimal.ZERO, BigDecimal.ZERO);
         when(caixaRepository.findById(1L)).thenReturn(Optional.of(caixa));
 
         assertThrows(IllegalArgumentException.class, () -> vendaService.abrir(new AbrirVendaRequest(1L)));

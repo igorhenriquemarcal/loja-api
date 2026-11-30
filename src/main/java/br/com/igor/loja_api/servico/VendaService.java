@@ -3,12 +3,15 @@ package br.com.igor.loja_api.servico;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.igor.loja_api.dto.AbrirVendaRequest;
 import br.com.igor.loja_api.dto.ItemVendaRequest;
 import br.com.igor.loja_api.dto.PagamentoRequest;
 import br.com.igor.loja_api.dto.VendaResponse;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
+import br.com.igor.loja_api.modelo.Caixa;
 import br.com.igor.loja_api.modelo.Produto;
 import br.com.igor.loja_api.modelo.Venda;
+import br.com.igor.loja_api.repositorio.CaixaRepository;
 import br.com.igor.loja_api.repositorio.ProdutoRepository;
 import br.com.igor.loja_api.repositorio.VendaRepository;
 
@@ -17,18 +20,24 @@ public class VendaService {
 
     private final VendaRepository vendaRepository;
     private final ProdutoRepository produtoRepository;
+    private final CaixaRepository caixaRepository;
 
-    // a cozinha da venda precisa de duas despensas: a das comandas e a dos produtos
-    public VendaService(VendaRepository vendaRepository, ProdutoRepository produtoRepository) {
+    // a cozinha da venda precisa de três despensas: comandas, produtos e caixas
+    public VendaService(VendaRepository vendaRepository, ProdutoRepository produtoRepository,
+                        CaixaRepository caixaRepository) {
         this.vendaRepository = vendaRepository;
         this.produtoRepository = produtoRepository;
+        this.caixaRepository = caixaRepository;
     }
 
     // @Transactional: tudo dentro do método acontece numa "transação" do banco
-    // (a gente aprofunda isso no passo 1.3, quando a venda mexer no estoque)
+    // a venda nasce dentro de um turno de caixa, que precisa estar ABERTO
     @Transactional
-    public VendaResponse abrir() {
-        Venda venda = vendaRepository.save(new Venda());
+    public VendaResponse abrir(AbrirVendaRequest dados) {
+        Caixa caixa = caixaRepository.findById(dados.caixaId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Caixa " + dados.caixaId() + " não encontrado."));
+
+        Venda venda = vendaRepository.save(new Venda(caixa));   // o construtor recusa caixa fechado
         return VendaResponse.de(venda);
     }
 

@@ -21,13 +21,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import br.com.igor.loja_api.dto.VendaResponse;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
+import br.com.igor.loja_api.dto.AbrirVendaRequest;
 import br.com.igor.loja_api.modelo.Alimento;
+import br.com.igor.loja_api.modelo.Caixa;
 import br.com.igor.loja_api.modelo.EstoqueInsuficienteException;
 import br.com.igor.loja_api.modelo.FormaPagamento;
 import br.com.igor.loja_api.modelo.Produto;
 import br.com.igor.loja_api.modelo.Roupa;
 import br.com.igor.loja_api.modelo.StatusVenda;
 import br.com.igor.loja_api.modelo.Venda;
+import br.com.igor.loja_api.repositorio.CaixaRepository;
 import br.com.igor.loja_api.repositorio.ProdutoRepository;
 import br.com.igor.loja_api.repositorio.VendaRepository;
 
@@ -44,21 +47,26 @@ class VendaServiceTest {
     @Mock
     private ProdutoRepository produtoRepository;
 
+    @Mock
+    private CaixaRepository caixaRepository;
+
     // @InjectMocks = cria o VendaService DE VERDADE, entregando os mocks acima no construtor
     @InjectMocks
     private VendaService vendaService;
 
     private Produto arroz;
     private Produto camiseta;
+    private Caixa caixa;
     private Venda venda;
 
-    // roda antes de CADA teste: todo teste começa com produtos e venda "novinhos"
+    // roda antes de CADA teste: todo teste começa com produtos, caixa e venda "novinhos"
     @BeforeEach
     void prepararCenario() {
         arroz = new Alimento(3, "Arroz 5kg", new BigDecimal("30.00"), 50, "31/12/2026");
         camiseta = new Roupa(2, "Camiseta", new BigDecimal("80.00"), 20, "M");
+        caixa = new Caixa(1, "Ana", new BigDecimal("100.00"));
 
-        venda = new Venda();
+        venda = new Venda(caixa);
         venda.adicionarItem(arroz, 2);
         venda.adicionarItem(camiseta, 1);
 
@@ -108,7 +116,7 @@ class VendaServiceTest {
     @Test
     @DisplayName("finalizar: venda sem itens é recusada")
     void finalizarVendaVazia() {
-        Venda vazia = new Venda();
+        Venda vazia = new Venda(caixa);
         when(vendaRepository.findById(2L)).thenReturn(Optional.of(vazia));
 
         assertThrows(IllegalArgumentException.class, () -> vendaService.finalizar(2L));
@@ -193,5 +201,50 @@ class VendaServiceTest {
         when(vendaRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNaoEncontradoException.class, () -> vendaService.cancelar(99L));
+    }
+
+    @Test
+    @DisplayName("cancelar venda FINALIZADA de um caixa já FECHADO é recusado (estoque não volta)")
+    void cancelarVendaDeCaixaFechado() {
+        when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+        vendaService.finalizar(1L);   // arroz 48
+        caixa.fechar();               // o turno acabou e o caixa foi conferido
+
+        assertThrows(IllegalArgumentException.class, () -> vendaService.cancelar(1L));
+
+        assertEquals(StatusVenda.FINALIZADA, venda.getStatus());
+        assertEquals(48, arroz.getEstoque());   // não devolveu
+    }
+
+    // ---------------------------------------------------------------- abrir
+
+    @Test
+    @DisplayName("abrir venda num caixa ABERTO funciona")
+    void abrirVendaEmCaixaAberto() {
+        when(caixaRepository.findById(1L)).thenReturn(Optional.of(caixa));
+        // thenAnswer: "devolva o mesmo objeto que recebeu" (como o save de verdade faz)
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(chamada -> chamada.getArgument(0));
+
+        VendaResponse resposta = vendaService.abrir(new AbrirVendaRequest(1L));
+
+        assertEquals(StatusVenda.ABERTA, resposta.status());
+    }
+
+    @Test
+    @DisplayName("abrir venda num caixa FECHADO é recusado e nada é gravado")
+    void abrirVendaEmCaixaFechado() {
+        caixa.fechar();
+        when(caixaRepository.findById(1L)).thenReturn(Optional.of(caixa));
+
+        assertThrows(IllegalArgumentException.class, () -> vendaService.abrir(new AbrirVendaRequest(1L)));
+        verify(vendaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("abrir venda num caixa que não existe dá 404")
+    void abrirVendaEmCaixaInexistente() {
+        when(caixaRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNaoEncontradoException.class, () -> vendaService.abrir(new AbrirVendaRequest(99L)));
     }
 }

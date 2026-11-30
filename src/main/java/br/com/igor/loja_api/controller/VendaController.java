@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.igor.loja_api.dto.AbrirVendaRequest;
 import br.com.igor.loja_api.dto.ItemVendaRequest;
 import br.com.igor.loja_api.dto.PagamentoRequest;
 import br.com.igor.loja_api.dto.VendaResponse;
@@ -28,10 +29,10 @@ public class VendaController {
         this.vendaService = vendaService;
     }
 
-    // POST /vendas  -> abre uma venda vazia
+    // POST /vendas  -> abre uma venda vazia num turno de caixa  { "caixaId": 1 }
     @PostMapping
-    public ResponseEntity<VendaResponse> abrir() {
-        return ResponseEntity.status(HttpStatus.CREATED).body(vendaService.abrir());   // 201
+    public ResponseEntity<VendaResponse> abrir(@Valid @RequestBody AbrirVendaRequest dados) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(vendaService.abrir(dados));   // 201
     }
 
     // GET /vendas/1  -> mostra a venda com itens e total

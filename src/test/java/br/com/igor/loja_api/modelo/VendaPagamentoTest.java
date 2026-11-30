@@ -24,9 +24,14 @@ class VendaPagamentoTest {
         arroz = new Alimento(3, "Arroz 5kg", new BigDecimal("30.00"), 50, "31/12/2026");
         camiseta = new Roupa(2, "Camiseta", new BigDecimal("80.00"), 20, "M");
 
-        venda = new Venda();
+        venda = new Venda(caixaAberto());
         venda.adicionarItem(arroz, 2);      // 60,00
         venda.adicionarItem(camiseta, 1);   // 80,00  -> total 140,00
+    }
+
+    // toda venda precisa nascer num caixa aberto
+    private Caixa caixaAberto() {
+        return new Caixa(1, "Ana", new BigDecimal("100.00"));
     }
 
     // atalho para escrever dinheiro nos testes: valor("10.00")
@@ -92,7 +97,7 @@ class VendaPagamentoTest {
     @Test
     @DisplayName("não dá para pagar uma venda sem itens")
     void pagarVendaVazia() {
-        Venda vazia = new Venda();
+        Venda vazia = new Venda(caixaAberto());
 
         assertThrows(IllegalArgumentException.class,
                 () -> vazia.adicionarPagamento(FormaPagamento.DINHEIRO, valor("10.00")));

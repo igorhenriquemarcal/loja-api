@@ -13,6 +13,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
@@ -49,8 +51,19 @@ public class Venda {
     @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Pagamento> pagamentos = new ArrayList<>();
 
-    // construtor usado pelo JPA e por nós: toda venda nasce aberta, agora
-    public Venda() {
+    // em qual turno de caixa a venda foi feita (obrigatório)
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "caixa_id")
+    private Caixa caixa;
+
+    // construtor vazio exigido pelo JPA
+    protected Venda() {
+    }
+
+    // toda venda nasce aberta, agora, dentro de um caixa ABERTO
+    public Venda(Caixa caixa) {
+        caixa.garantirAberto();
+        this.caixa = caixa;
         this.dataHora = LocalDateTime.now();
         this.status = StatusVenda.ABERTA;
     }
@@ -158,6 +171,11 @@ public class Venda {
         }
 
         if (status == StatusVenda.FINALIZADA) {
+            // o caixa daquele turno já foi conferido e fechado: mexer agora bagunçaria as contas dele.
+            // (na Fase 4, um gerente poderá autorizar esse estorno)
+            if (!caixa.estaAberto()) {
+                throw new IllegalArgumentException("A venda " + id + " é de um caixa já fechado e não pode ser cancelada.");
+            }
             for (ItemVenda item : itens) {
                 item.getProduto().devolverEstoque(item.getQuantidade());
             }
@@ -224,6 +242,10 @@ public class Venda {
 
     public List<Pagamento> getPagamentos() {
         return pagamentos;
+    }
+
+    public Caixa getCaixa() {
+        return caixa;
     }
 
     public Long getId() {

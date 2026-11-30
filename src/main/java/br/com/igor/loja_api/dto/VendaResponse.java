@@ -12,6 +12,7 @@ import br.com.igor.loja_api.modelo.Venda;
 // para a Venda... o JSON ficaria em loop infinito. O DTO corta isso e mostra só o necessário.
 public record VendaResponse(
         Long id,
+        Long caixaId,
         LocalDateTime dataHora,
         LocalDateTime dataHoraFinalizacao,
         LocalDateTime dataHoraCancelamento,
@@ -33,6 +34,7 @@ public record VendaResponse(
                 .toList();
         return new VendaResponse(
                 venda.getId(),
+                venda.getCaixa().getId(),
                 venda.getDataHora(),
                 venda.getDataHoraFinalizacao(),
                 venda.getDataHoraCancelamento(),

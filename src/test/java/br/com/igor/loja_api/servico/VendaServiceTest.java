@@ -23,6 +23,7 @@ import br.com.igor.loja_api.dto.VendaResponse;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
 import br.com.igor.loja_api.modelo.Alimento;
 import br.com.igor.loja_api.modelo.EstoqueInsuficienteException;
+import br.com.igor.loja_api.modelo.FormaPagamento;
 import br.com.igor.loja_api.modelo.Produto;
 import br.com.igor.loja_api.modelo.Roupa;
 import br.com.igor.loja_api.modelo.StatusVenda;
@@ -60,6 +61,9 @@ class VendaServiceTest {
         venda = new Venda();
         venda.adicionarItem(arroz, 2);
         venda.adicionarItem(camiseta, 1);
+
+        // total 140,00; o cliente paga com uma nota de 100 e uma de 50 -> troco de 10,00
+        venda.adicionarPagamento(FormaPagamento.DINHEIRO, new BigDecimal("150.00"));
     }
 
     @Test
@@ -77,6 +81,7 @@ class VendaServiceTest {
         assertEquals(48, arroz.getEstoque());      // 50 - 2
         assertEquals(19, camiseta.getEstoque());   // 20 - 1
         assertEquals(new BigDecimal("140.00"), resposta.total());   // 2 x 30 + 1 x 80
+        assertEquals(new BigDecimal("10.00"), resposta.troco());    // 150 - 140
 
         // verify = confere se o service CHAMOU a despensa para gravar a venda
         verify(vendaRepository).save(venda);

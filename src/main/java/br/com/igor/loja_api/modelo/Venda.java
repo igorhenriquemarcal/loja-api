@@ -1,6 +1,7 @@
 package br.com.igor.loja_api.modelo;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +45,10 @@ public class Venda {
     @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ItemVenda> itens = new ArrayList<>();
 
+    // UMA venda pode ser paga em VÁRIAS partes (ex.: R$ 100 no PIX + R$ 50 em dinheiro)
+    @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Pagamento> pagamentos = new ArrayList<>();
+
     // construtor usado pelo JPA e por nós: toda venda nasce aberta, agora
     public Venda() {
         this.dataHora = LocalDateTime.now();
@@ -80,11 +85,52 @@ public class Venda {
         }
     }
 
+    // registra uma parte do pagamento
+    public Pagamento adicionarPagamento(FormaPagamento forma, BigDecimal valor) {
+        garantirAberta();
+        if (itens.isEmpty()) {
+            throw new IllegalArgumentException("Adicione itens antes de registrar pagamento.");
+        }
+
+        // cartão e PIX não podem passar do que falta: só o dinheiro gera troco
+        if (!forma.aceitaTroco() && valor.compareTo(getFaltaPagar()) > 0) {
+            throw new IllegalArgumentException("Pagamento em " + forma + " não pode passar do que falta pagar (R$ "
+                    + getFaltaPagar() + "). Só dinheiro gera troco.");
+        }
+
+        Pagamento pagamento = new Pagamento(this, forma, valor);
+        pagamentos.add(pagamento);
+        return pagamento;
+    }
+
+    // o cliente mudou de ideia sobre como pagar
+    public void removerPagamento(Long pagamentoId) {
+        garantirAberta();
+
+        boolean removeu = pagamentos.removeIf(p -> p.getId().equals(pagamentoId));
+        if (!removeu) {
+            throw new RecursoNaoEncontradoException("Pagamento " + pagamentoId + " não encontrado na venda " + id + ".");
+        }
+    }
+
     // o cliente pagou: tira os produtos da prateleira e fecha a comanda
     public void finalizar() {
         garantirAberta();
         if (itens.isEmpty()) {
             throw new IllegalArgumentException("A venda " + id + " não tem itens.");
+        }
+
+        // o dinheiro precisa cobrir o total
+        if (getFaltaPagar().signum() > 0) {
+            throw new IllegalArgumentException("Pagamento incompleto: faltam R$ " + getFaltaPagar() + ".");
+        }
+
+        // o que passou do total só pode virar troco se veio em dinheiro.
+        // (acontece se alguém tirar um item DEPOIS de pagar no cartão)
+        BigDecimal excedente = getTotalPago().subtract(getTotal());
+        if (excedente.compareTo(getTotalPagoEm(FormaPagamento.DINHEIRO)) > 0) {
+            throw new IllegalArgumentException("Pagamento acima do total sem dinheiro para virar troco. "
+                    + "Remova e refaça os pagamentos.");
         }
 
         // 1ª volta: CONFERE todos os itens antes de mexer em qualquer estoque.
@@ -143,6 +189,41 @@ public class Venda {
             total = total.add(item.getSubtotal());
         }
         return total;
+    }
+
+    // soma de todos os pagamentos
+    public BigDecimal getTotalPago() {
+        BigDecimal soma = BigDecimal.ZERO;
+        for (Pagamento pagamento : pagamentos) {
+            soma = soma.add(pagamento.getValor());
+        }
+        return soma;
+    }
+
+    // soma só dos pagamentos de uma forma (ex.: quanto entrou em dinheiro)
+    public BigDecimal getTotalPagoEm(FormaPagamento forma) {
+        BigDecimal soma = BigDecimal.ZERO;
+        for (Pagamento pagamento : pagamentos) {
+            if (pagamento.getForma() == forma) {
+                soma = soma.add(pagamento.getValor());
+            }
+        }
+        return soma;
+    }
+
+    // quanto ainda falta; nunca negativo (max com zero).
+    // setScale(2): sempre com centavos, para mostrar "0.00" e não "0"
+    public BigDecimal getFaltaPagar() {
+        return getTotal().subtract(getTotalPago()).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_EVEN);
+    }
+
+    // quanto devolver ao cliente; nunca negativo
+    public BigDecimal getTroco() {
+        return getTotalPago().subtract(getTotal()).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_EVEN);
+    }
+
+    public List<Pagamento> getPagamentos() {
+        return pagamentos;
     }
 
     public Long getId() {

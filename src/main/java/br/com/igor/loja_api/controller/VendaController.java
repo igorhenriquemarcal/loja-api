@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.igor.loja_api.dto.ItemVendaRequest;
+import br.com.igor.loja_api.dto.PagamentoRequest;
 import br.com.igor.loja_api.dto.VendaResponse;
 import br.com.igor.loja_api.servico.VendaService;
 
@@ -43,6 +44,18 @@ public class VendaController {
     @PostMapping("/{id}/itens")
     public VendaResponse adicionarItem(@PathVariable Long id, @Valid @RequestBody ItemVendaRequest dados) {
         return vendaService.adicionarItem(id, dados);   // 200 + a venda atualizada
+    }
+
+    // POST /vendas/1/pagamentos  -> registra uma parte do pagamento  { "forma": "PIX", "valor": 100.00 }
+    @PostMapping("/{id}/pagamentos")
+    public VendaResponse adicionarPagamento(@PathVariable Long id, @Valid @RequestBody PagamentoRequest dados) {
+        return vendaService.adicionarPagamento(id, dados);   // 200 + a venda com total pago, falta e troco
+    }
+
+    // DELETE /vendas/1/pagamentos/3  -> desfaz um pagamento (só com a venda aberta)
+    @DeleteMapping("/{id}/pagamentos/{pagamentoId}")
+    public VendaResponse removerPagamento(@PathVariable Long id, @PathVariable Long pagamentoId) {
+        return vendaService.removerPagamento(id, pagamentoId);
     }
 
     // POST /vendas/1/finalizar  -> cliente pagou: baixa o estoque e fecha a venda

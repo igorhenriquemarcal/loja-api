@@ -6,6 +6,7 @@ import java.util.Map;
 import br.com.igor.loja_api.modelo.EstoqueInsuficienteException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -14,6 +15,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 // trata os erros de TODOS os controllers num lugar só
 @RestControllerAdvice
 public class TratadorDeErros {
+
+    // JSON quebrado ou com valor que não dá para converter (ex.: "forma": "CHEQUE", que não existe no enum)
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> tratarJsonInvalido(HttpMessageNotReadableException ex) {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("erro", "Corpo da requisição inválido: confira o JSON e os valores aceitos "
+                + "(ex.: forma = DINHEIRO, CARTAO_DEBITO, CARTAO_CREDITO ou PIX).");
+        return ResponseEntity.badRequest().body(corpo);   // 400
+    }
 
     // ficha que quebrou alguma regra do @Valid (@NotBlank, @Positive...)
     @ExceptionHandler(MethodArgumentNotValidException.class)

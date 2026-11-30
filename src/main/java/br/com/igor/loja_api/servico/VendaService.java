@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.igor.loja_api.dto.ItemVendaRequest;
+import br.com.igor.loja_api.dto.PagamentoRequest;
 import br.com.igor.loja_api.dto.VendaResponse;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
 import br.com.igor.loja_api.modelo.Produto;
@@ -51,6 +52,22 @@ public class VendaService {
     public VendaResponse removerItem(Long vendaId, Long itemId) {
         Venda venda = buscarVenda(vendaId);
         venda.removerItem(itemId);
+        vendaRepository.flush();
+        return VendaResponse.de(venda);
+    }
+
+    @Transactional
+    public VendaResponse adicionarPagamento(Long vendaId, PagamentoRequest dados) {
+        Venda venda = buscarVenda(vendaId);
+        venda.adicionarPagamento(dados.forma(), dados.valor());
+        vendaRepository.flush();   // para o pagamento novo já ganhar o id na resposta
+        return VendaResponse.de(venda);
+    }
+
+    @Transactional
+    public VendaResponse removerPagamento(Long vendaId, Long pagamentoId) {
+        Venda venda = buscarVenda(vendaId);
+        venda.removerPagamento(pagamentoId);
         vendaRepository.flush();
         return VendaResponse.de(venda);
     }

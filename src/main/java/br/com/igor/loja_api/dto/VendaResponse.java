@@ -17,15 +17,31 @@ public record VendaResponse(
         LocalDateTime dataHoraCancelamento,
         StatusVenda status,
         List<ItemVendaResponse> itens,
-        BigDecimal total
+        BigDecimal total,
+        List<PagamentoResponse> pagamentos,
+        BigDecimal totalPago,
+        BigDecimal faltaPagar,
+        BigDecimal troco
 ) {
 
     public static VendaResponse de(Venda venda) {
         List<ItemVendaResponse> itens = venda.getItens().stream()
                 .map(ItemVendaResponse::de)
                 .toList();
-        return new VendaResponse(venda.getId(), venda.getDataHora(), venda.getDataHoraFinalizacao(),
+        List<PagamentoResponse> pagamentos = venda.getPagamentos().stream()
+                .map(PagamentoResponse::de)
+                .toList();
+        return new VendaResponse(
+                venda.getId(),
+                venda.getDataHora(),
+                venda.getDataHoraFinalizacao(),
                 venda.getDataHoraCancelamento(),
-                venda.getStatus(), itens, venda.getTotal());
+                venda.getStatus(),
+                itens,
+                venda.getTotal(),
+                pagamentos,
+                venda.getTotalPago(),
+                venda.getFaltaPagar(),
+                venda.getTroco());
     }
 }

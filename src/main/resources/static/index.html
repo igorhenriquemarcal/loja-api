@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDV Loja</title>
+    <link rel="stylesheet" href="css/pdv.css">
+</head>
+<body>
+
+<!-- ===== TOPO: nome do sistema + situação do caixa ===== -->
+<header class="topo">
+    <h1>PDV Loja</h1>
+    <div id="info-caixa" class="info-caixa">Nenhum caixa aberto</div>
+    <button id="btn-fechar-caixa" class="botao botao-perigo" hidden>Fechar caixa</button>
+</header>
+
+<main>
+
+    <!-- ===== TELA 1: abrir o caixa (aparece quando não há caixa aberto) ===== -->
+    <section id="tela-abrir-caixa" class="cartao cartao-estreito" hidden>
+        <h2>Abrir caixa</h2>
+        <form id="form-abrir-caixa">
+            <label>
+                Número do caixa
+                <input type="number" name="numero" min="1" value="1" required>
+            </label>
+            <label>
+                Operador
+                <input type="text" name="operador" maxlength="60" placeholder="Seu nome" required>
+            </label>
+            <label>
+                Fundo de troco (R$)
+                <input type="number" name="valorAbertura" min="0" step="0.01" value="100.00" required>
+            </label>
+            <button type="submit" class="botao botao-principal">Abrir caixa</button>
+        </form>
+    </section>
+
+    <!-- ===== TELA 2: a venda (aparece quando o caixa está aberto) ===== -->
+    <section id="tela-venda" class="tela-venda" hidden>
+        <div class="cartao">
+            <h2>Itens da venda</h2>
+            <p class="em-breve">A venda (bipar produtos, lista de itens) chega no próximo passo.</p>
+        </div>
+        <div class="cartao">
+            <h2>Total</h2>
+            <p class="total">R$ 0,00</p>
+            <p class="em-breve">Pagamento e troco chegam depois.</p>
+        </div>
+    </section>
+
+    <!-- ===== TELA 3: resumo do fechamento (aparece depois de fechar o caixa) ===== -->
+    <section id="tela-resumo" class="cartao cartao-estreito" hidden>
+        <h2>Resumo do fechamento</h2>
+        <div id="conteudo-resumo"></div>
+        <button id="btn-novo-caixa" class="botao botao-principal">Abrir novo caixa</button>
+    </section>
+
+</main>
+
+<!-- ===== JANELA: fechar o caixa (conferência "cega") ===== -->
+<dialog id="dialogo-fechar">
+    <form id="form-fechar-caixa" method="dialog">
+        <h2>Fechar caixa</h2>
+        <p>Conte o dinheiro da gaveta e informe o valor.</p>
+        <label>
+            Valor contado (R$)
+            <input type="number" name="valorContado" min="0" step="0.01" required>
+        </label>
+        <div class="acoes">
+            <button type="button" id="btn-cancelar-fechamento" class="botao">Voltar</button>
+            <button type="submit" class="botao botao-perigo">Confirmar fechamento</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- ===== AVISO: mensagens de sucesso e erro que somem sozinhas ===== -->
+<div id="aviso" class="aviso" hidden></div>
+
+<script src="js/pdv.js"></script>
+</body>
+</html>

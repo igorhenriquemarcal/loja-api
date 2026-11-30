@@ -165,7 +165,8 @@ public class Venda {
     // ABERTA     -> CANCELADA: o estoque nunca foi baixado, então não há nada para devolver
     // FINALIZADA -> CANCELADA: os produtos voltam para a prateleira
     // CANCELADA  -> recusa (senão o estoque seria devolvido duas vezes)
-    public void cancelar() {
+    // dinheiroNaGaveta: quanto há em espécie no caixa agora (vem do service, o mesmo cálculo da sangria)
+    public void cancelar(BigDecimal dinheiroNaGaveta) {
         if (status == StatusVenda.CANCELADA) {
             throw new IllegalArgumentException("A venda " + id + " já está CANCELADA.");
         }
@@ -176,6 +177,16 @@ public class Venda {
             if (!caixa.estaAberto()) {
                 throw new IllegalArgumentException("A venda " + id + " é de um caixa já fechado e não pode ser cancelada.");
             }
+
+            // o cliente recebe de volta, em espécie, o que pagou em dinheiro (menos o troco que já levou).
+            // se esse dinheiro já foi para o cofre numa sangria, a gaveta não tem como devolver
+            BigDecimal dinheiroADevolver = getTotalPagoEm(FormaPagamento.DINHEIRO).subtract(getTroco());
+            if (dinheiroADevolver.compareTo(dinheiroNaGaveta) > 0) {
+                throw new IllegalArgumentException("Estorno de R$ " + dinheiroADevolver
+                        + " em dinheiro, mas a gaveta só tem R$ " + dinheiroNaGaveta
+                        + ". Faça um suprimento antes de cancelar.");
+            }
+
             for (ItemVenda item : itens) {
                 item.getProduto().devolverEstoque(item.getQuantidade());
             }

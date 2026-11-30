@@ -21,13 +21,16 @@ public class VendaService {
     private final VendaRepository vendaRepository;
     private final ProdutoRepository produtoRepository;
     private final CaixaRepository caixaRepository;
+    private final CaixaService caixaService;
 
-    // a cozinha da venda precisa de três despensas: comandas, produtos e caixas
+    // a cozinha da venda precisa de três despensas (comandas, produtos e caixas)
+    // e pede ajuda à cozinha do caixa para saber quanto dinheiro tem na gaveta
     public VendaService(VendaRepository vendaRepository, ProdutoRepository produtoRepository,
-                        CaixaRepository caixaRepository) {
+                        CaixaRepository caixaRepository, CaixaService caixaService) {
         this.vendaRepository = vendaRepository;
         this.produtoRepository = produtoRepository;
         this.caixaRepository = caixaRepository;
+        this.caixaService = caixaService;
     }
 
     // @Transactional: tudo dentro do método acontece numa "transação" do banco
@@ -96,7 +99,7 @@ public class VendaService {
     @Transactional
     public VendaResponse cancelar(Long vendaId) {
         Venda venda = buscarVenda(vendaId);
-        venda.cancelar();
+        venda.cancelar(caixaService.dinheiroEmGaveta(venda.getCaixa()));
         vendaRepository.save(venda);
         return VendaResponse.de(venda);
     }

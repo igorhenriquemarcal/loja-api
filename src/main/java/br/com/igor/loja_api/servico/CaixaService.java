@@ -1,14 +1,19 @@
 package br.com.igor.loja_api.servico;
 
+import java.math.BigDecimal;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.igor.loja_api.dto.AbrirCaixaRequest;
 import br.com.igor.loja_api.dto.CaixaResponse;
+import br.com.igor.loja_api.dto.MovimentacaoRequest;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
 import br.com.igor.loja_api.modelo.Caixa;
+import br.com.igor.loja_api.modelo.FormaPagamento;
 import br.com.igor.loja_api.modelo.StatusCaixa;
 import br.com.igor.loja_api.modelo.StatusVenda;
+import br.com.igor.loja_api.modelo.Venda;
 import br.com.igor.loja_api.repositorio.CaixaRepository;
 import br.com.igor.loja_api.repositorio.VendaRepository;
 
@@ -31,12 +36,35 @@ public class CaixaService {
         }
 
         Caixa caixa = new Caixa(dados.numero(), dados.operador().trim(), dados.valorAbertura());
-        return CaixaResponse.de(caixaRepository.save(caixa));
+        caixa = caixaRepository.save(caixa);
+        return CaixaResponse.de(caixa, BigDecimal.ZERO);   // turno novinho: nenhuma venda ainda
     }
 
     @Transactional(readOnly = true)
     public CaixaResponse buscar(Long id) {
-        return CaixaResponse.de(buscarCaixa(id));
+        return CaixaResponse.de(buscarCaixa(id), dinheiroDasVendas(id));
+    }
+
+    // põe dinheiro na gaveta
+    @Transactional
+    public CaixaResponse registrarSuprimento(Long id, MovimentacaoRequest dados) {
+        Caixa caixa = buscarCaixa(id);
+        caixa.registrarSuprimento(dados.valor(), dados.motivo().trim());
+        caixaRepository.flush();   // grava agora, para a movimentação já ter id na resposta
+        return CaixaResponse.de(caixa, dinheiroDasVendas(id));
+    }
+
+    // tira dinheiro da gaveta, sem deixar passar do que existe lá
+    @Transactional
+    public CaixaResponse registrarSangria(Long id, MovimentacaoRequest dados) {
+        Caixa caixa = buscarCaixa(id);
+
+        // calcula UMA vez e usa o mesmo valor na regra e na resposta
+        BigDecimal dinheiroDasVendas = dinheiroDasVendas(id);
+        caixa.registrarSangria(dados.valor(), dados.motivo().trim(), dinheiroDasVendas);
+
+        caixaRepository.flush();
+        return CaixaResponse.de(caixa, dinheiroDasVendas);
     }
 
     // encerra o turno: não pode sobrar venda pela metade
@@ -49,7 +77,23 @@ public class CaixaService {
         }
 
         caixa.fechar();
-        return CaixaResponse.de(caixaRepository.save(caixa));
+        return CaixaResponse.de(caixaRepository.save(caixa), dinheiroDasVendas(id));
+    }
+
+    // quanto há em espécie na gaveta agora (usado pelo VendaService no estorno)
+    public BigDecimal dinheiroEmGaveta(Caixa caixa) {
+        return caixa.dinheiroEmGaveta(dinheiroDasVendas(caixa.getId()));
+    }
+
+    // dinheiro (em espécie) que as vendas FINALIZADAS deixaram na gaveta:
+    // o que o cliente deu em dinheiro menos o troco que voltou para ele.
+    // vendas canceladas não entram (o dinheiro foi devolvido)
+    private BigDecimal dinheiroDasVendas(Long caixaId) {
+        BigDecimal soma = BigDecimal.ZERO;
+        for (Venda venda : vendaRepository.findByCaixaIdAndStatus(caixaId, StatusVenda.FINALIZADA)) {
+            soma = soma.add(venda.getTotalPagoEm(FormaPagamento.DINHEIRO)).subtract(venda.getTroco());
+        }
+        return soma;
     }
 
     private Caixa buscarCaixa(Long id) {

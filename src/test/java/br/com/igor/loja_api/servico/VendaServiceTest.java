@@ -50,6 +50,10 @@ class VendaServiceTest {
     @Mock
     private CaixaRepository caixaRepository;
 
+    // dá para "mockar" um service também: aqui ele só responde quanto dinheiro tem na gaveta
+    @Mock
+    private CaixaService caixaService;
+
     // @InjectMocks = cria o VendaService DE VERDADE, entregando os mocks acima no construtor
     @InjectMocks
     private VendaService vendaService;
@@ -163,6 +167,7 @@ class VendaServiceTest {
     @DisplayName("cancelar venda FINALIZADA: devolve o estoque de cada item")
     void cancelarVendaFinalizadaDevolveEstoque() {
         when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+        when(caixaService.dinheiroEmGaveta(caixa)).thenReturn(new BigDecimal("1000.00"));   // gaveta cheia
         vendaService.finalizar(1L);   // arroz 48, camiseta 19
 
         vendaService.cancelar(1L);
@@ -176,6 +181,7 @@ class VendaServiceTest {
     @DisplayName("cancelar duas vezes é recusado (o estoque não pode voltar em dobro)")
     void cancelarDuasVezes() {
         when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+        when(caixaService.dinheiroEmGaveta(caixa)).thenReturn(new BigDecimal("1000.00"));
         vendaService.finalizar(1L);
         vendaService.cancelar(1L);
 
@@ -201,6 +207,22 @@ class VendaServiceTest {
         when(vendaRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNaoEncontradoException.class, () -> vendaService.cancelar(99L));
+    }
+
+    @Test
+    @DisplayName("cancelar venda em dinheiro sem dinheiro suficiente na gaveta é recusado")
+    void cancelarSemDinheiroNaGaveta() {
+        when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+        vendaService.finalizar(1L);   // pagou 150 em dinheiro, levou 10 de troco: estorno seria de 140
+        // depois de uma sangria, sobraram só R$ 100 na gaveta
+        when(caixaService.dinheiroEmGaveta(caixa)).thenReturn(new BigDecimal("100.00"));
+
+        IllegalArgumentException erro = assertThrows(IllegalArgumentException.class, () -> vendaService.cancelar(1L));
+
+        assertEquals("Estorno de R$ 140.00 em dinheiro, mas a gaveta só tem R$ 100.00. "
+                + "Faça um suprimento antes de cancelar.", erro.getMessage());
+        assertEquals(StatusVenda.FINALIZADA, venda.getStatus());
+        assertEquals(48, arroz.getEstoque());   // estoque não voltou
     }
 
     @Test

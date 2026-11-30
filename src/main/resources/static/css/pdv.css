@@ -87,6 +87,97 @@ main {
     font-style: italic;
 }
 
+.texto-fraco {
+    color: var(--texto-fraco);
+    margin: 0 0 4px;
+}
+
+/* ===== Retomar caixa aberto ===== */
+.caixas-abertos {
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--borda);
+}
+
+.caixas-abertos .botao {
+    width: 100%;
+    margin-top: 8px;
+    text-align: left;
+}
+
+/* ===== Venda ===== */
+.sem-venda {
+    text-align: center;
+    padding: 40px 0;
+    color: var(--texto-fraco);
+}
+
+.botao-grande {
+    font-size: 1.2rem;
+    padding: 16px;
+    max-width: 320px;
+}
+
+/* campo de bipar + quantidade + botão, lado a lado */
+.form-item {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.form-item input {
+    margin-top: 0;
+}
+
+.form-item #campo-codigo {
+    flex: 1;   /* o campo do código ocupa o espaço que sobrar */
+    font-size: 1.1rem;
+}
+
+.form-item .campo-qtd {
+    width: 80px;
+}
+
+.form-item .botao {
+    width: auto;
+}
+
+.tabela-itens {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.tabela-itens th {
+    text-align: left;
+    color: var(--texto-fraco);
+    font-weight: 600;
+    border-bottom: 2px solid var(--borda);
+    padding: 8px 6px;
+}
+
+.tabela-itens td {
+    padding: 10px 6px;
+    border-bottom: 1px solid var(--borda);
+}
+
+.tabela-itens .numero {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.botao-remover {
+    border: none;
+    background: none;
+    color: var(--perigo);
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.painel-total .botao-perigo {
+    width: 100%;
+    margin-top: 12px;
+}
+
 /* ===== Formulários ===== */
 form label {
     display: block;
@@ -196,5 +287,8 @@ dialog::backdrop {
     .topo {
         flex-wrap: wrap;
         gap: 8px;
+    }
+    .form-item {
+        flex-wrap: wrap;
     }
 }

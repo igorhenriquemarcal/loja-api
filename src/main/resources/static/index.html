@@ -19,6 +19,9 @@
 
     <!-- ===== TELA 1: abrir o caixa (aparece quando não há caixa aberto) ===== -->
     <section id="tela-abrir-caixa" class="cartao cartao-estreito" hidden>
+        <!-- se já existe caixa aberto (ex.: o navegador "esqueceu"), dá para retomar -->
+        <div id="caixas-abertos" class="caixas-abertos" hidden></div>
+
         <h2>Abrir caixa</h2>
         <form id="form-abrir-caixa">
             <label>
@@ -39,14 +42,48 @@
 
     <!-- ===== TELA 2: a venda (aparece quando o caixa está aberto) ===== -->
     <section id="tela-venda" class="tela-venda" hidden>
+
+        <!-- coluna larga: bipar produtos e lista de itens -->
         <div class="cartao">
-            <h2>Itens da venda</h2>
-            <p class="em-breve">A venda (bipar produtos, lista de itens) chega no próximo passo.</p>
+
+            <!-- sem venda em andamento -->
+            <div id="sem-venda" class="sem-venda">
+                <p>Nenhuma venda em andamento.</p>
+                <button id="btn-nova-venda" class="botao botao-principal botao-grande">Nova venda (F2)</button>
+            </div>
+
+            <!-- com venda em andamento -->
+            <div id="com-venda" hidden>
+                <form id="form-item" class="form-item">
+                    <input id="campo-codigo" name="codigo" autocomplete="off" required
+                           placeholder="Bipe o código de barras ou digite o código do produto">
+                    <input name="quantidade" type="number" min="1" value="1" class="campo-qtd" title="Quantidade">
+                    <button type="submit" class="botao botao-principal">Adicionar</button>
+                </form>
+
+                <table class="tabela-itens">
+                    <thead>
+                    <tr>
+                        <th>Produto</th>
+                        <th class="numero">Qtd</th>
+                        <th class="numero">Preço</th>
+                        <th class="numero">Subtotal</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody id="lista-itens"></tbody>
+                </table>
+                <p id="itens-vazio" class="em-breve">Nenhum item ainda. Bipe o primeiro produto.</p>
+            </div>
         </div>
-        <div class="cartao">
+
+        <!-- coluna estreita: total -->
+        <div class="cartao painel-total">
             <h2>Total</h2>
-            <p class="total">R$ 0,00</p>
-            <p class="em-breve">Pagamento e troco chegam depois.</p>
+            <p id="numero-venda" class="texto-fraco"></p>
+            <p id="valor-total" class="total">R$ 0,00</p>
+            <p class="em-breve">Pagamento e troco chegam no próximo passo.</p>
+            <button id="btn-cancelar-venda" class="botao botao-perigo" hidden>Cancelar venda</button>
         </div>
     </section>
 

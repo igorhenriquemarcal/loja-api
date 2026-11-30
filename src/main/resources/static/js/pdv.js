@@ -6,7 +6,8 @@
 
 // guarda o que a tela precisa lembrar enquanto está aberta
 const estado = {
-    caixa: null   // o turno de caixa aberto (resposta do GET /caixas/{id})
+    caixa: null,   // o turno de caixa aberto (resposta do GET /caixas/{id})
+    venda: null    // a venda em andamento (resposta do GET /vendas/{id})
 };
 
 // ---------------------------------------------------------------------
@@ -21,6 +22,14 @@ function el(id) {
 // formata número como dinheiro brasileiro: 1234.5 -> "R$ 1.234,50"
 function dinheiro(valor) {
     return Number(valor ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+// troca < > & " ' por códigos seguros antes de colocar texto dentro de innerHTML.
+// sem isso, um nome como "<b>Ana</b>" viraria HTML de verdade na tela
+function escapar(texto) {
+    const div = document.createElement("div");
+    div.textContent = texto ?? "";
+    return div.innerHTML;
 }
 
 // conversa com a API. Se a resposta for erro (400, 404, 409...),
@@ -71,19 +80,44 @@ function mostrarTela(qual) {
 // Caixa
 // ---------------------------------------------------------------------
 
-// atualiza o topo com os dados do caixa aberto
+// atualiza o topo com os dados do caixa aberto e mostra a tela de venda
 function mostrarCaixa(caixa) {
     estado.caixa = caixa;
     el("info-caixa").textContent =
         `Caixa ${caixa.numero} · ${caixa.operador} · gaveta ${dinheiro(caixa.dinheiroEmGaveta)}`;
     mostrarTela("venda");
+    restaurarVenda();
 }
 
 function semCaixa() {
     estado.caixa = null;
     localStorage.removeItem("caixaId");
+    localStorage.removeItem("vendaId");
     el("info-caixa").textContent = "Nenhum caixa aberto";
     mostrarTela("abrir");
+    carregarCaixasAbertos();
+}
+
+// lista os caixas já abertos, com um botão "Retomar" para cada um
+async function carregarCaixasAbertos() {
+    const area = el("caixas-abertos");
+    try {
+        const abertos = await api("GET", "/caixas/abertos");
+        area.hidden = abertos.length === 0;
+        area.innerHTML = "<strong>Caixas já abertos</strong>";
+        for (const caixa of abertos) {
+            const botao = document.createElement("button");
+            botao.className = "botao";
+            botao.textContent = `Retomar caixa ${caixa.numero} · ${caixa.operador}`;
+            botao.addEventListener("click", () => {
+                localStorage.setItem("caixaId", caixa.id);
+                mostrarCaixa(caixa);
+            });
+            area.appendChild(botao);
+        }
+    } catch (erro) {
+        area.hidden = true;
+    }
 }
 
 // ao abrir a página: se o navegador lembra de um caixa, confere se ele ainda está aberto
@@ -142,6 +176,7 @@ el("form-fechar-caixa").addEventListener("submit", async (evento) => {
         const resumo = await api("GET", `/caixas/${estado.caixa.id}/resumo`);
         el("dialogo-fechar").close();
         localStorage.removeItem("caixaId");
+        localStorage.removeItem("vendaId");
         mostrarResumo(resumo);
         avisar("Caixa fechado.");
     } catch (erro) {
@@ -177,7 +212,7 @@ function mostrarResumo(resumo) {
     }
 
     el("conteudo-resumo").innerHTML = `
-        <p>Caixa ${resumo.numero} · ${resumo.operador}</p>
+        <p>Caixa ${resumo.numero} · ${escapar(resumo.operador)}</p>
         <table class="tabela-resumo">
             <tr class="titulo"><td>Vendas</td><td></td></tr>
             <tr><td>Finalizadas</td><td>${resumo.quantidadeVendas}</td></tr>
@@ -195,11 +230,166 @@ function mostrarResumo(resumo) {
         </table>`;
 
     estado.caixa = null;
+    estado.venda = null;
     el("info-caixa").textContent = "Nenhum caixa aberto";
     mostrarTela("resumo");
 }
 
 el("btn-novo-caixa").addEventListener("click", semCaixa);
+
+// ---------------------------------------------------------------------
+// Venda
+// ---------------------------------------------------------------------
+
+// desenha a venda na tela: lista de itens, total e número
+function mostrarVenda(venda) {
+    estado.venda = venda;
+    localStorage.setItem("vendaId", venda.id);
+
+    el("sem-venda").hidden = true;
+    el("com-venda").hidden = false;
+    el("btn-cancelar-venda").hidden = false;
+    el("numero-venda").textContent = `Venda nº ${venda.id}`;
+    el("valor-total").textContent = dinheiro(venda.total);
+
+    // monta as linhas da tabela criando os elementos um a um
+    // (textContent é seguro: o nome do produto nunca vira HTML)
+    const corpo = el("lista-itens");
+    corpo.innerHTML = "";
+    for (const item of venda.itens) {
+        const linha = document.createElement("tr");
+
+        const colunas = [
+            [item.nomeProduto, ""],
+            [item.quantidade, "numero"],
+            [dinheiro(item.precoUnitario), "numero"],
+            [dinheiro(item.subtotal), "numero"]
+        ];
+        for (const [texto, classe] of colunas) {
+            const celula = document.createElement("td");
+            celula.textContent = texto;
+            celula.className = classe;
+            linha.appendChild(celula);
+        }
+
+        // botão de remover o item (×)
+        const celulaRemover = document.createElement("td");
+        const botao = document.createElement("button");
+        botao.className = "botao-remover";
+        botao.textContent = "×";
+        botao.title = "Remover item";
+        botao.addEventListener("click", () => removerItem(item.id));
+        celulaRemover.appendChild(botao);
+        linha.appendChild(celulaRemover);
+
+        corpo.appendChild(linha);
+    }
+    el("itens-vazio").hidden = venda.itens.length > 0;
+
+    el("campo-codigo").focus();   // o cursor volta para o campo: pronto para o próximo "bip"
+}
+
+function semVenda() {
+    estado.venda = null;
+    localStorage.removeItem("vendaId");
+    el("sem-venda").hidden = false;
+    el("com-venda").hidden = true;
+    el("btn-cancelar-venda").hidden = true;
+    el("numero-venda").textContent = "";
+    el("valor-total").textContent = dinheiro(0);
+}
+
+// depois de recarregar a página: volta para a venda que estava em andamento
+async function restaurarVenda() {
+    const vendaId = localStorage.getItem("vendaId");
+    if (!vendaId) {
+        semVenda();
+        return;
+    }
+    try {
+        const venda = await api("GET", `/vendas/${vendaId}`);
+        if (venda.status === "ABERTA" && venda.caixaId === estado.caixa.id) {
+            mostrarVenda(venda);
+        } else {
+            semVenda();
+        }
+    } catch (erro) {
+        semVenda();
+    }
+}
+
+async function novaVenda() {
+    if (!estado.caixa || estado.venda) {
+        return;   // sem caixa aberto, ou já tem venda em andamento
+    }
+    try {
+        const venda = await api("POST", "/vendas", { caixaId: estado.caixa.id });
+        mostrarVenda(venda);
+    } catch (erro) {
+        avisar(erro.message, true);
+    }
+}
+
+el("btn-nova-venda").addEventListener("click", novaVenda);
+
+// atalho de teclado: F2 abre uma venda nova (como nos PDVs de mercado)
+document.addEventListener("keydown", (evento) => {
+    if (evento.key === "F2" && !el("tela-venda").hidden) {
+        evento.preventDefault();
+        novaVenda();
+    }
+});
+
+// "bipar" um produto: 8 ou 13 números = código de barras; outro número = código interno
+el("form-item").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const campos = evento.target.elements;
+    const codigo = campos.codigo.value.trim();
+    const quantidade = Number(campos.quantidade.value);
+
+    let corpo;
+    if (/^(\d{8}|\d{13})$/.test(codigo)) {
+        corpo = { codigoBarras: codigo, quantidade };
+    } else if (/^\d+$/.test(codigo)) {
+        corpo = { codigoProduto: Number(codigo), quantidade };
+    } else {
+        avisar("Digite só números: o código de barras ou o código do produto.", true);
+        campos.codigo.select();   // o próximo "bip" substitui o texto errado
+        return;
+    }
+
+    try {
+        const venda = await api("POST", `/vendas/${estado.venda.id}/itens`, corpo);
+        campos.codigo.value = "";
+        campos.quantidade.value = 1;
+        mostrarVenda(venda);
+    } catch (erro) {
+        avisar(erro.message, true);
+        campos.codigo.select();   // deixa o código selecionado para corrigir rápido
+    }
+});
+
+async function removerItem(itemId) {
+    try {
+        const venda = await api("DELETE", `/vendas/${estado.venda.id}/itens/${itemId}`);
+        mostrarVenda(venda);
+    } catch (erro) {
+        avisar(erro.message, true);
+    }
+}
+
+el("btn-cancelar-venda").addEventListener("click", async () => {
+    if (!confirm(`Cancelar a venda nº ${estado.venda.id}?`)) {
+        return;
+    }
+    try {
+        await api("POST", `/vendas/${estado.venda.id}/cancelar`);
+        semVenda();
+        avisar("Venda cancelada.");
+    } catch (erro) {
+        avisar(erro.message, true);
+    }
+});
 
 // ---------------------------------------------------------------------
 // Começa aqui

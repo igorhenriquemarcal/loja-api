@@ -46,6 +46,14 @@ public class CaixaService {
         return CaixaResponse.de(caixa, BigDecimal.ZERO);   // turno novinho: nenhuma venda ainda
     }
 
+    // turnos abertos agora: a tela usa para "retomar" um caixa (ex.: depois de limpar o navegador)
+    @Transactional(readOnly = true)
+    public List<CaixaResponse> listarAbertos() {
+        return caixaRepository.findByStatusOrderByNumero(StatusCaixa.ABERTO).stream()
+                .map(caixa -> CaixaResponse.de(caixa, dinheiroDasVendas(caixa.getId())))
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public CaixaResponse buscar(Long id) {
         return CaixaResponse.de(buscarCaixa(id), dinheiroDasVendas(id));

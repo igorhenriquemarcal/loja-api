@@ -1,5 +1,7 @@
 package br.com.igor.loja_api.controller;
 
+import java.util.List;
+
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +33,13 @@ public class CaixaController {
     @PostMapping
     public ResponseEntity<CaixaResponse> abrir(@Valid @RequestBody AbrirCaixaRequest dados) {
         return ResponseEntity.status(HttpStatus.CREATED).body(caixaService.abrir(dados));   // 201
+    }
+
+    // GET /caixas/abertos  -> lista os turnos abertos agora
+    // (o Spring prefere o caminho fixo "/abertos" ao "/{id}", então não há confusão)
+    @GetMapping("/abertos")
+    public List<CaixaResponse> listarAbertos() {
+        return caixaService.listarAbertos();
     }
 
     // GET /caixas/1

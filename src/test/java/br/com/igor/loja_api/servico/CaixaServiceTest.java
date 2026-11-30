@@ -203,6 +203,20 @@ class CaixaServiceTest {
         assertThrows(IllegalArgumentException.class, () -> caixaService.registrarSangria(1L, pedido));
     }
 
+    @Test
+    @DisplayName("listarAbertos: devolve os turnos abertos com o dinheiro da gaveta")
+    void listarAbertos() {
+        Caixa caixa1 = new Caixa(1, "Ana", new BigDecimal("100.00"));
+        Caixa caixa2 = new Caixa(2, "Bia", new BigDecimal("50.00"));
+        when(caixaRepository.findByStatusOrderByNumero(StatusCaixa.ABERTO)).thenReturn(List.of(caixa1, caixa2));
+
+        List<CaixaResponse> abertos = caixaService.listarAbertos();
+
+        assertEquals(2, abertos.size());
+        assertEquals("Ana", abertos.get(0).operador());
+        assertEquals(new BigDecimal("50.00"), abertos.get(1).dinheiroEmGaveta());
+    }
+
     // ---------------------------------------------------------------- fechamento e resumo
 
     @Test

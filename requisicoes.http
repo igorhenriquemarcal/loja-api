@@ -1,0 +1,254 @@
+### =====================================================================
+### ROTEIRO DE TESTE DA API (IntelliJ HTTP Client)
+### Como usar: suba a aplicação (LojaApiApplication) e clique no ▶ verde
+### ao lado de cada requisição, DE CIMA PARA BAIXO.
+### Os ids (caixa, venda, item, pagamento) são guardados sozinhos pelos
+### trechos "> {% ... %}" e reaproveitados nas próximas chamadas.
+### =====================================================================
+
+@base = http://localhost:8080
+
+
+### ---------------------------------------------------------------------
+### 1. PRODUTOS
+### ---------------------------------------------------------------------
+
+### 1.1 Listar produtos
+GET {{base}}/produtos
+
+### 1.2 Buscar por nome
+GET {{base}}/produtos?nome=arr
+
+### 1.3 Dar um código de barras ao Arroz (PUT troca tudo: mande nome, preço e estoque atuais)
+PUT {{base}}/produtos/3
+Content-Type: application/json
+
+{
+  "nome": "Arroz 5kg",
+  "preco": 30.00,
+  "estoque": 50,
+  "codigoBarras": "7891234567895"
+}
+
+### 1.4 "Bipar" o Arroz pelo código de barras
+GET {{base}}/produtos/barras/7891234567895
+
+### 1.5 ERRO esperado (400): preço com 3 casas decimais
+POST {{base}}/produtos
+Content-Type: application/json
+
+{
+  "tipo": "ROUPA",
+  "codigo": 99,
+  "nome": "Teste",
+  "preco": 10.999,
+  "estoque": 1,
+  "extra": "M"
+}
+
+
+### ---------------------------------------------------------------------
+### 2. CAIXA
+### ---------------------------------------------------------------------
+
+### 2.1 Abrir o caixa 1 com R$ 100,00 de troco
+POST {{base}}/caixas
+Content-Type: application/json
+
+{
+  "numero": 1,
+  "operador": "Igor",
+  "valorAbertura": 100.00
+}
+
+> {% client.global.set("caixaId", response.body.id); %}
+
+### 2.2 ERRO esperado (400): abrir o caixa 1 de novo
+POST {{base}}/caixas
+Content-Type: application/json
+
+{
+  "numero": 1,
+  "operador": "Outra pessoa",
+  "valorAbertura": 50.00
+}
+
+### 2.3 Suprimento de R$ 50,00
+POST {{base}}/caixas/{{caixaId}}/suprimentos
+Content-Type: application/json
+
+{
+  "valor": 50.00,
+  "motivo": "Mais moedas"
+}
+
+### 2.4 Ver o caixa (dinheiroEmGaveta deve ser 150.00)
+GET {{base}}/caixas/{{caixaId}}
+
+
+### ---------------------------------------------------------------------
+### 3. VENDA COMPLETA
+### ---------------------------------------------------------------------
+
+### 3.1 Abrir venda no caixa
+POST {{base}}/vendas
+Content-Type: application/json
+
+{
+  "caixaId": {{caixaId}}
+}
+
+> {% client.global.set("vendaId", response.body.id); %}
+
+### 3.2 Bipar 2 Arroz (pelo código de barras)
+POST {{base}}/vendas/{{vendaId}}/itens
+Content-Type: application/json
+
+{
+  "codigoBarras": "7891234567895",
+  "quantidade": 2
+}
+
+### 3.3 Mais 1 Arroz (deve SOMAR no mesmo item: 3 x 30 = 90)
+POST {{base}}/vendas/{{vendaId}}/itens
+Content-Type: application/json
+
+{
+  "codigoBarras": "7891234567895",
+  "quantidade": 1
+}
+
+### 3.4 1 Camiseta pelo código interno (total 170)
+POST {{base}}/vendas/{{vendaId}}/itens
+Content-Type: application/json
+
+{
+  "codigoProduto": 2,
+  "quantidade": 1
+}
+
+> {% client.global.set("itemCamiseta", response.body.itens[1].id); %}
+
+### 3.5 O cliente desistiu da camiseta (total volta a 90)
+DELETE {{base}}/vendas/{{vendaId}}/itens/{{itemCamiseta}}
+
+### 3.6 ERRO esperado (409): 9 Fones, mas só tem 8 no estoque
+POST {{base}}/vendas/{{vendaId}}/itens
+Content-Type: application/json
+
+{
+  "codigoProduto": 1,
+  "quantidade": 9
+}
+
+### 3.7 ERRO esperado (400): finalizar sem pagar
+POST {{base}}/vendas/{{vendaId}}/finalizar
+
+### 3.8 Pagar R$ 50,00 no PIX (falta 40)
+POST {{base}}/vendas/{{vendaId}}/pagamentos
+Content-Type: application/json
+
+{
+  "forma": "PIX",
+  "valor": 50.00
+}
+
+### 3.9 ERRO esperado (400): cartão acima do que falta (só dinheiro gera troco)
+POST {{base}}/vendas/{{vendaId}}/pagamentos
+Content-Type: application/json
+
+{
+  "forma": "CARTAO_CREDITO",
+  "valor": 100.00
+}
+
+### 3.10 Pagar R$ 50,00 em dinheiro (troco de 10)
+POST {{base}}/vendas/{{vendaId}}/pagamentos
+Content-Type: application/json
+
+{
+  "forma": "DINHEIRO",
+  "valor": 50.00
+}
+
+### 3.11 Finalizar (status FINALIZADA, estoque do arroz cai de 50 para 47)
+POST {{base}}/vendas/{{vendaId}}/finalizar
+
+### 3.12 Conferir o estoque do arroz
+GET {{base}}/produtos/3
+
+### 3.13 Ver o caixa (gaveta: 100 + 50 suprimento + 40 da venda = 190.00)
+GET {{base}}/caixas/{{caixaId}}
+
+
+### ---------------------------------------------------------------------
+### 4. SANGRIA E ESTORNO
+### ---------------------------------------------------------------------
+
+### 4.1 ERRO esperado (400): sangria maior que a gaveta
+POST {{base}}/caixas/{{caixaId}}/sangrias
+Content-Type: application/json
+
+{
+  "valor": 500.00,
+  "motivo": "Cofre"
+}
+
+### 4.2 Sangria de R$ 170,00 (sobram 20 na gaveta)
+POST {{base}}/caixas/{{caixaId}}/sangrias
+Content-Type: application/json
+
+{
+  "valor": 170.00,
+  "motivo": "Cofre"
+}
+
+### 4.3 ERRO esperado (400): cancelar a venda exigiria devolver 40 em dinheiro, mas só há 20
+POST {{base}}/vendas/{{vendaId}}/cancelar
+
+### 4.4 Suprimento de R$ 20,00 para conseguir devolver
+POST {{base}}/caixas/{{caixaId}}/suprimentos
+Content-Type: application/json
+
+{
+  "valor": 20.00,
+  "motivo": "Troco para estorno"
+}
+
+### 4.5 Agora o cancelamento funciona (arroz volta para 50)
+POST {{base}}/vendas/{{vendaId}}/cancelar
+
+### 4.6 Conferir o estoque do arroz
+GET {{base}}/produtos/3
+
+
+### ---------------------------------------------------------------------
+### 5. FECHAMENTO
+### ---------------------------------------------------------------------
+
+### 5.1 Abrir uma venda e deixá-la ABERTA
+POST {{base}}/vendas
+Content-Type: application/json
+
+{
+  "caixaId": {{caixaId}}
+}
+
+> {% client.global.set("vendaAberta", response.body.id); %}
+
+### 5.2 ERRO esperado (400): fechar caixa com venda aberta
+POST {{base}}/caixas/{{caixaId}}/fechar
+
+### 5.3 Cancelar a venda aberta
+POST {{base}}/vendas/{{vendaAberta}}/cancelar
+
+### 5.4 Fechar o caixa
+POST {{base}}/caixas/{{caixaId}}/fechar
+
+### 5.5 ERRO esperado (400): vender num caixa fechado
+POST {{base}}/vendas
+Content-Type: application/json
+
+{
+  "caixaId": {{caixaId}}
+}

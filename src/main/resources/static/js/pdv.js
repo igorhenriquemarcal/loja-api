@@ -10,6 +10,14 @@ const estado = {
     venda: null    // a venda em andamento (resposta do GET /vendas/{id})
 };
 
+// nome bonito de cada forma de pagamento (o enum do Java -> texto da tela)
+const NOMES_FORMAS = {
+    DINHEIRO: "Dinheiro",
+    CARTAO_DEBITO: "Cartão de débito",
+    CARTAO_CREDITO: "Cartão de crédito",
+    PIX: "PIX"
+};
+
 // ---------------------------------------------------------------------
 // Ajudantes
 // ---------------------------------------------------------------------
@@ -80,11 +88,25 @@ function mostrarTela(qual) {
 // Caixa
 // ---------------------------------------------------------------------
 
-// atualiza o topo com os dados do caixa aberto e mostra a tela de venda
-function mostrarCaixa(caixa) {
+// escreve no topo os dados do caixa aberto
+function atualizarTopo(caixa) {
     estado.caixa = caixa;
     el("info-caixa").textContent =
         `Caixa ${caixa.numero} · ${caixa.operador} · gaveta ${dinheiro(caixa.dinheiroEmGaveta)}`;
+}
+
+// busca o caixa de novo na API (ex.: depois de uma venda, a gaveta mudou)
+async function recarregarCaixa() {
+    try {
+        atualizarTopo(await api("GET", `/caixas/${estado.caixa.id}`));
+    } catch (erro) {
+        avisar(erro.message, true);
+    }
+}
+
+// mostra a tela de venda do caixa aberto
+function mostrarCaixa(caixa) {
+    atualizarTopo(caixa);
     mostrarTela("venda");
     restaurarVenda();
 }
@@ -187,16 +209,9 @@ el("form-fechar-caixa").addEventListener("submit", async (evento) => {
 
 // monta a tabela do resumo do fechamento
 function mostrarResumo(resumo) {
-    const formas = {
-        DINHEIRO: "Dinheiro",
-        CARTAO_DEBITO: "Cartão de débito",
-        CARTAO_CREDITO: "Cartão de crédito",
-        PIX: "PIX"
-    };
-
     let linhasFormas = "";
     for (const [forma, valor] of Object.entries(resumo.totalPorForma)) {
-        linhasFormas += `<tr><td>${formas[forma]}</td><td>${dinheiro(valor)}</td></tr>`;
+        linhasFormas += `<tr><td>${NOMES_FORMAS[forma]}</td><td>${dinheiro(valor)}</td></tr>`;
     }
 
     // diferença: vermelho se faltou, verde se sobrou
@@ -241,8 +256,9 @@ el("btn-novo-caixa").addEventListener("click", semCaixa);
 // Venda
 // ---------------------------------------------------------------------
 
-// desenha a venda na tela: lista de itens, total e número
-function mostrarVenda(venda) {
+// desenha a venda na tela: lista de itens, total, número e pagamento.
+// foco: para onde vai o cursor depois ("codigo" = campo de bipar, "pagamento" = campo do valor)
+function mostrarVenda(venda, foco = "codigo") {
     estado.venda = venda;
     localStorage.setItem("vendaId", venda.id);
 
@@ -286,7 +302,48 @@ function mostrarVenda(venda) {
     }
     el("itens-vazio").hidden = venda.itens.length > 0;
 
-    el("campo-codigo").focus();   // o cursor volta para o campo: pronto para o próximo "bip"
+    mostrarPagamento(venda);
+
+    if (foco === "pagamento") {
+        el("campo-valor-pagamento").select();
+    } else {
+        el("campo-codigo").focus();   // o cursor volta para o campo: pronto para o próximo "bip"
+    }
+}
+
+// parte do pagamento: pago / falta / troco, lista de pagamentos e botão finalizar
+function mostrarPagamento(venda) {
+    const temItens = venda.itens.length > 0;
+    el("area-pagamento").hidden = !temItens;
+
+    const falta = Number(venda.faltaPagar);
+    el("valor-pago").textContent = dinheiro(venda.totalPago);
+    el("valor-falta").textContent = dinheiro(falta);
+    el("valor-falta").className = falta > 0 ? "falta" : "";
+    el("valor-troco").textContent = dinheiro(venda.troco);
+    el("valor-troco").className = Number(venda.troco) > 0 ? "sobra" : "";
+
+    // já deixa no campo o valor que falta (é o mais comum de digitar)
+    el("campo-valor-pagamento").value = falta > 0 ? falta.toFixed(2) : "";
+
+    // lista de pagamentos, cada um com o × para desfazer
+    const lista = el("lista-pagamentos");
+    lista.innerHTML = "";
+    for (const pagamento of venda.pagamentos) {
+        const item = document.createElement("li");
+        const texto = document.createElement("span");
+        texto.textContent = `${NOMES_FORMAS[pagamento.forma]} · ${dinheiro(pagamento.valor)}`;
+        const botao = document.createElement("button");
+        botao.className = "botao-remover";
+        botao.textContent = "×";
+        botao.title = "Desfazer pagamento";
+        botao.addEventListener("click", () => removerPagamento(pagamento.id));
+        item.append(texto, botao);
+        lista.appendChild(item);
+    }
+
+    // só dá para finalizar quando a venda tem itens e nada falta pagar
+    el("btn-finalizar").disabled = !(temItens && falta === 0);
 }
 
 function semVenda() {
@@ -295,6 +352,7 @@ function semVenda() {
     el("sem-venda").hidden = false;
     el("com-venda").hidden = true;
     el("btn-cancelar-venda").hidden = true;
+    el("area-pagamento").hidden = true;
     el("numero-venda").textContent = "";
     el("valor-total").textContent = dinheiro(0);
 }
@@ -388,6 +446,79 @@ el("btn-cancelar-venda").addEventListener("click", async () => {
         avisar("Venda cancelada.");
     } catch (erro) {
         avisar(erro.message, true);
+    }
+});
+
+// ---------------------------------------------------------------------
+// Pagamento e finalização
+// ---------------------------------------------------------------------
+
+async function pagar(forma) {
+    const valor = Number(el("campo-valor-pagamento").value);
+    if (!(valor > 0)) {
+        avisar("Informe o valor recebido.", true);
+        el("campo-valor-pagamento").focus();
+        return;
+    }
+    try {
+        const venda = await api("POST", `/vendas/${estado.venda.id}/pagamentos`, { forma, valor });
+        mostrarVenda(venda, "pagamento");
+    } catch (erro) {
+        avisar(erro.message, true);   // ex.: "Só dinheiro gera troco."
+        el("campo-valor-pagamento").select();
+    }
+}
+
+// cada botão de forma usa o data-forma do HTML: <button data-forma="PIX">
+for (const botao of document.querySelectorAll("[data-forma]")) {
+    botao.addEventListener("click", () => pagar(botao.dataset.forma));
+}
+
+// Enter no campo do valor = pagamento em dinheiro (o caso mais comum no balcão)
+el("form-pagamento").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    pagar("DINHEIRO");
+});
+
+async function removerPagamento(pagamentoId) {
+    try {
+        const venda = await api("DELETE", `/vendas/${estado.venda.id}/pagamentos/${pagamentoId}`);
+        mostrarVenda(venda, "pagamento");
+    } catch (erro) {
+        avisar(erro.message, true);
+    }
+}
+
+async function finalizar() {
+    if (!estado.venda || el("btn-finalizar").disabled) {
+        return;
+    }
+    try {
+        const venda = await api("POST", `/vendas/${estado.venda.id}/finalizar`);
+
+        // mostra o troco bem grande para o operador
+        el("troco-total").textContent = dinheiro(venda.total);
+        el("troco-pago").textContent = dinheiro(venda.totalPago);
+        el("troco-valor").textContent = dinheiro(venda.troco);
+        el("dialogo-troco").showModal();
+        el("btn-ok-troco").focus();   // Enter fecha a janela
+
+        semVenda();
+        recarregarCaixa();   // a gaveta do topo muda se entrou dinheiro
+    } catch (erro) {
+        avisar(erro.message, true);   // ex.: estoque acabou em outro caixa
+    }
+}
+
+el("btn-finalizar").addEventListener("click", finalizar);
+
+el("btn-ok-troco").addEventListener("click", () => el("dialogo-troco").close());
+
+// atalho de teclado: F4 finaliza (quando o botão está liberado)
+document.addEventListener("keydown", (evento) => {
+    if (evento.key === "F4" && !el("tela-venda").hidden) {
+        evento.preventDefault();
+        finalizar();
     }
 });
 

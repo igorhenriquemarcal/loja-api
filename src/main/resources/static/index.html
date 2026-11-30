@@ -77,12 +77,39 @@
             </div>
         </div>
 
-        <!-- coluna estreita: total -->
+        <!-- coluna estreita: total e pagamento -->
         <div class="cartao painel-total">
             <h2>Total</h2>
             <p id="numero-venda" class="texto-fraco"></p>
             <p id="valor-total" class="total">R$ 0,00</p>
-            <p class="em-breve">Pagamento e troco chegam no próximo passo.</p>
+
+            <!-- só aparece quando a venda tem pelo menos 1 item -->
+            <div id="area-pagamento" hidden>
+                <table class="tabela-valores">
+                    <tr><td>Pago</td><td id="valor-pago">R$ 0,00</td></tr>
+                    <tr><td>Falta</td><td id="valor-falta">R$ 0,00</td></tr>
+                    <tr><td>Troco</td><td id="valor-troco">R$ 0,00</td></tr>
+                </table>
+
+                <ul id="lista-pagamentos" class="lista-pagamentos"></ul>
+
+                <!-- Enter no campo = pagar em dinheiro; os botões escolhem a forma -->
+                <form id="form-pagamento">
+                    <label>
+                        Valor recebido (R$)
+                        <input id="campo-valor-pagamento" type="number" min="0.01" step="0.01">
+                    </label>
+                    <div class="botoes-pagamento">
+                        <button type="button" class="botao" data-forma="DINHEIRO">Dinheiro</button>
+                        <button type="button" class="botao" data-forma="PIX">PIX</button>
+                        <button type="button" class="botao" data-forma="CARTAO_DEBITO">Débito</button>
+                        <button type="button" class="botao" data-forma="CARTAO_CREDITO">Crédito</button>
+                    </div>
+                </form>
+
+                <button id="btn-finalizar" class="botao botao-sucesso" disabled>Finalizar venda (F4)</button>
+            </div>
+
             <button id="btn-cancelar-venda" class="botao botao-perigo" hidden>Cancelar venda</button>
         </div>
     </section>
@@ -110,6 +137,17 @@
             <button type="submit" class="botao botao-perigo">Confirmar fechamento</button>
         </div>
     </form>
+</dialog>
+
+<!-- ===== JANELA: venda finalizada, mostra o troco bem grande ===== -->
+<dialog id="dialogo-troco">
+    <h2>Venda finalizada!</h2>
+    <table class="tabela-valores">
+        <tr><td>Total</td><td id="troco-total"></td></tr>
+        <tr><td>Pago</td><td id="troco-pago"></td></tr>
+    </table>
+    <p class="troco-grande">Troco: <span id="troco-valor"></span></p>
+    <button id="btn-ok-troco" class="botao botao-principal">OK</button>
 </dialog>
 
 <!-- ===== AVISO: mensagens de sucesso e erro que somem sozinhas ===== -->

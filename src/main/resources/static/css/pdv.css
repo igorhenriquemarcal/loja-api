@@ -173,9 +173,73 @@ main {
     cursor: pointer;
 }
 
-.painel-total .botao-perigo {
+.painel-total .botao-perigo,
+.painel-total .botao-sucesso {
     width: 100%;
     margin-top: 12px;
+}
+
+/* ===== Pagamento ===== */
+.tabela-valores {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 12px;
+}
+
+.tabela-valores td {
+    padding: 4px 0;
+}
+
+.tabela-valores td:last-child {
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.lista-pagamentos {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 12px;
+}
+
+.lista-pagamentos li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px;
+    margin-bottom: 4px;
+    background: var(--fundo);
+    border-radius: 6px;
+}
+
+/* os 4 botões de forma de pagamento em grade 2 x 2 */
+.botoes-pagamento {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+/* ".botao.botao-sucesso" (duas classes) vence o ".botao" que aparece mais abaixo no arquivo */
+.botao.botao-sucesso {
+    background: var(--sucesso);
+    border-color: var(--sucesso);
+    color: #fff;
+    font-size: 1.1rem;
+    padding: 14px;
+}
+
+/* botão desligado (ex.: finalizar enquanto falta pagar) */
+.botao:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.troco-grande {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--sucesso);
+    text-align: center;
+    margin: 16px 0;
 }
 
 /* ===== Formulários ===== */

@@ -326,3 +326,23 @@ GET {{base}}/produtos/3/estoque/movimentacoes
 
 ### 6.5 ERRO esperado (400): produto com histórico não pode ser apagado
 DELETE {{base}}/produtos/3
+
+
+### ---------------------------------------------------------------------
+### 7. RELATÓRIOS (somas feitas pelo banco: SUM, COUNT, GROUP BY)
+### ---------------------------------------------------------------------
+
+### 7.1 Vendas por dia num período (só vendas FINALIZADAS)
+GET {{base}}/relatorios/vendas-por-dia?inicio=2026-11-01&fim=2026-12-31
+
+### 7.2 Vendas de hoje (sem datas = hoje)
+GET {{base}}/relatorios/vendas-por-dia
+
+### 7.3 Os 5 produtos mais vendidos no período
+GET {{base}}/relatorios/produtos-mais-vendidos?inicio=2026-11-01&fim=2026-12-31&limite=5
+
+### 7.4 ERRO esperado (400): data final antes da inicial
+GET {{base}}/relatorios/vendas-por-dia?inicio=2026-12-10&fim=2026-12-01
+
+### 7.5 ERRO esperado (400): data em formato errado
+GET {{base}}/relatorios/vendas-por-dia?inicio=01/12/2026

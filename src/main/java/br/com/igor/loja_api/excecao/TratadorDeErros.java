@@ -12,6 +12,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 // trata os erros de TODOS os controllers num lugar só
 @RestControllerAdvice
@@ -62,6 +63,15 @@ public class TratadorDeErros {
     public ResponseEntity<Map<String, Object>> tratarRegraDeNegocio(IllegalArgumentException ex) {
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("erro", ex.getMessage());
+        return ResponseEntity.badRequest().body(corpo);   // 400
+    }
+
+    // parâmetro da URL que não dá para converter (ex.: ?inicio=ontem, ?limite=dez)
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> tratarParametroInvalido(MethodArgumentTypeMismatchException ex) {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("erro", "Valor inválido para '" + ex.getName() + "': " + ex.getValue()
+                + ". Datas no formato AAAA-MM-DD (ex.: 2026-12-01).");
         return ResponseEntity.badRequest().body(corpo);   // 400
     }
 

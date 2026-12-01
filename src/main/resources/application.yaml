@@ -14,3 +14,9 @@ spring:
       ddl-auto: update
     # mostra no console os comandos SQL que o Hibernate gera
     show-sql: true
+
+  # paginação: mesmo que alguém peça ?size=100000, cada página traz no máximo 100 itens
+  data:
+    web:
+      pageable:
+        max-page-size: 100

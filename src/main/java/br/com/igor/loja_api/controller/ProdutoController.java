@@ -1,8 +1,8 @@
 package br.com.igor.loja_api.controller;
 
-import java.util.List;
-
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.PutMapping;
 import br.com.igor.loja_api.dto.ProdutoUpdateRequest;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.igor.loja_api.dto.PaginaResponse;
 import br.com.igor.loja_api.dto.ProdutoRequest;
 import br.com.igor.loja_api.modelo.Produto;
 import br.com.igor.loja_api.servico.ProdutoService;
@@ -31,13 +32,15 @@ public class ProdutoController {
         this.produtoService = produtoService;
     }
 
-    // GET /produtos  ou  GET /produtos?nome=fo
+    // GET /produtos                          -> página 0, 20 produtos, ordenados por código
+    // GET /produtos?nome=arr&page=1&size=5     -> filtra e pega a 2ª página, de 5 em 5
+    // GET /produtos?sort=preco,desc            -> do mais caro para o mais barato
+    // o Spring monta o Pageable sozinho a partir de page, size e sort;
+    // @PageableDefault diz o que usar quando eles não vierem
     @GetMapping
-    public List<Produto> listar(@RequestParam(required = false) String nome) {
-        if (nome == null) {
-            return produtoService.listar();
-        }
-        return produtoService.buscarPorNome(nome);
+    public PaginaResponse<Produto> listar(@RequestParam(required = false) String nome,
+                                          @PageableDefault(size = 20, sort = "codigo") Pageable pageable) {
+        return produtoService.listar(nome, pageable);
     }
 
     // GET /produtos/1

@@ -1,10 +1,13 @@
 package br.com.igor.loja_api.excecao;
 
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 import br.com.igor.loja_api.modelo.EstoqueInsuficienteException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -66,12 +69,30 @@ public class TratadorDeErros {
         return ResponseEntity.badRequest().body(corpo);   // 400
     }
 
-    // parâmetro da URL que não dá para converter (ex.: ?inicio=ontem, ?limite=dez)
+    // parâmetro da URL que não dá para converter (ex.: ?inicio=ontem, ?limite=dez, ?status=PAGA)
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, Object>> tratarParametroInvalido(MethodArgumentTypeMismatchException ex) {
+        String mensagem = "Valor inválido para '" + ex.getName() + "': " + ex.getValue() + ".";
+
+        // uma dica conforme o TIPO que o parâmetro esperava
+        Class<?> tipo = ex.getRequiredType();
+        if (tipo == LocalDate.class) {
+            mensagem += " Use o formato AAAA-MM-DD (ex.: 2026-12-01).";
+        } else if (tipo != null && tipo.isEnum()) {
+            // getEnumConstants() = todos os valores do enum (ex.: ABERTA, FINALIZADA, CANCELADA)
+            mensagem += " Valores aceitos: " + Arrays.toString(tipo.getEnumConstants()) + ".";
+        }
+
         Map<String, Object> corpo = new LinkedHashMap<>();
-        corpo.put("erro", "Valor inválido para '" + ex.getName() + "': " + ex.getValue()
-                + ". Datas no formato AAAA-MM-DD (ex.: 2026-12-01).");
+        corpo.put("erro", mensagem);
+        return ResponseEntity.badRequest().body(corpo);   // 400
+    }
+
+    // ordenação por um campo que não existe (ex.: GET /produtos?sort=xyz)
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<Map<String, Object>> tratarOrdenacaoInvalida(PropertyReferenceException ex) {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("erro", "Não dá para ordenar por '" + ex.getPropertyName() + "': esse campo não existe.");
         return ResponseEntity.badRequest().body(corpo);   // 400
     }
 

@@ -1,6 +1,13 @@
 package br.com.igor.loja_api.controller;
 
+import java.time.LocalDate;
+
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,6 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.igor.loja_api.dto.AbrirVendaRequest;
 import br.com.igor.loja_api.dto.DescontoRequest;
+import br.com.igor.loja_api.dto.PaginaResponse;
+import br.com.igor.loja_api.dto.VendaResumoResponse;
+import br.com.igor.loja_api.modelo.StatusVenda;
 import br.com.igor.loja_api.dto.ItemVendaRequest;
 import br.com.igor.loja_api.dto.PagamentoRequest;
 import br.com.igor.loja_api.dto.VendaResponse;
@@ -34,6 +44,20 @@ public class VendaController {
     @PostMapping
     public ResponseEntity<VendaResponse> abrir(@Valid @RequestBody AbrirVendaRequest dados) {
         return ResponseEntity.status(HttpStatus.CREATED).body(vendaService.abrir(dados));   // 201
+    }
+
+    // GET /vendas                                    -> as 20 vendas mais recentes
+    // GET /vendas?caixaId=1&status=FINALIZADA         -> filtra por caixa e status
+    // GET /vendas?inicio=2026-11-30&fim=2026-11-30    -> só as de um dia
+    // GET /vendas?page=1&size=10                      -> 2ª página, de 10 em 10
+    @GetMapping
+    public PaginaResponse<VendaResumoResponse> pesquisar(
+            @RequestParam(required = false) Long caixaId,
+            @RequestParam(required = false) StatusVenda status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
+            @PageableDefault(size = 20, sort = "dataHora", direction = Sort.Direction.DESC) Pageable pageable) {
+        return vendaService.pesquisar(caixaId, status, inicio, fim, pageable);
     }
 
     // GET /vendas/1  -> mostra a venda com itens e total

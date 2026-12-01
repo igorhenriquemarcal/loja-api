@@ -1,12 +1,12 @@
 package br.com.igor.loja_api.servico;
 
 import java.math.BigDecimal;
-import java.util.List;
 
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.igor.loja_api.dto.PaginaResponse;
 import br.com.igor.loja_api.dto.ProdutoRequest;
 import br.com.igor.loja_api.dto.ProdutoUpdateRequest;
 import br.com.igor.loja_api.modelo.Alimento;
@@ -34,12 +34,12 @@ public class ProdutoService {
         }
     }
 
-    public List<Produto> listar() {
-        return repositorio.findAll(Sort.by("codigo"));
-    }
-
-    public List<Produto> buscarPorNome(String nome) {
-        return repositorio.findByNomeContainingIgnoreCase(nome);
+    // uma página de produtos; com nome, filtra por "contém" (sem ligar para maiúsculas)
+    public PaginaResponse<Produto> listar(String nome, Pageable pageable) {
+        if (nome == null || nome.isBlank()) {
+            return PaginaResponse.de(repositorio.findAll(pageable));   // findAll(Pageable) já vem pronto
+        }
+        return PaginaResponse.de(repositorio.findByNomeContainingIgnoreCase(nome.trim(), pageable));
     }
 
     // devolve null se não existir

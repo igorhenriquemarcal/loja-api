@@ -346,3 +346,33 @@ GET {{base}}/relatorios/vendas-por-dia?inicio=2026-12-10&fim=2026-12-01
 
 ### 7.5 ERRO esperado (400): data em formato errado
 GET {{base}}/relatorios/vendas-por-dia?inicio=01/12/2026
+
+
+### ---------------------------------------------------------------------
+### 8. PAGINAÇÃO E CONSULTA DE VENDAS
+### (page começa em 0; size = itens por página, no máximo 100; sort = campo,direção)
+### ---------------------------------------------------------------------
+
+### 8.1 Produtos: primeira página (20 por página, por código)
+GET {{base}}/produtos
+
+### 8.2 Produtos de 2 em 2, segunda página
+GET {{base}}/produtos?size=2&page=1
+
+### 8.3 Produtos do mais caro para o mais barato
+GET {{base}}/produtos?sort=preco,desc
+
+### 8.4 Vendas mais recentes (todas)
+GET {{base}}/vendas
+
+### 8.5 Vendas finalizadas de um caixa num dia
+GET {{base}}/vendas?caixaId=1&status=FINALIZADA&inicio=2026-11-30&fim=2026-11-30
+
+### 8.6 Histórico do estoque do arroz, de 5 em 5
+GET {{base}}/produtos/3/estoque/movimentacoes?size=5
+
+### 8.7 ERRO esperado (400): ordenar por campo que não existe
+GET {{base}}/produtos?sort=xyz
+
+### 8.8 ERRO esperado (400): status que não existe
+GET {{base}}/vendas?status=PAGA

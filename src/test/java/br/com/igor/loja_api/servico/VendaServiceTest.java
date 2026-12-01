@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,7 +20,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
+import br.com.igor.loja_api.dto.PaginaResponse;
+import br.com.igor.loja_api.dto.VendaResumoResponse;
 import br.com.igor.loja_api.dto.VendaResponse;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
 import br.com.igor.loja_api.dto.AbrirVendaRequest;
@@ -321,5 +328,30 @@ class VendaServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> vendaService.aplicarDesconto(1L, new DescontoRequest(new BigDecimal("10"), null)));
         verify(vendaRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("pesquisar: o dia vira de 00:00 até 00:00 do dia seguinte")
+    void pesquisarConverteDatas() {
+        LocalDate dia = LocalDate.of(2026, 11, 30);
+        Pageable pagina = PageRequest.of(0, 20);
+        when(vendaRepository.pesquisar(1L, StatusVenda.FINALIZADA, dia.atStartOfDay(),
+                dia.plusDays(1).atStartOfDay(), pagina))
+                .thenReturn(new PageImpl<>(List.of(venda), pagina, 1));
+
+        PaginaResponse<VendaResumoResponse> resposta =
+                vendaService.pesquisar(1L, StatusVenda.FINALIZADA, dia, dia, pagina);
+
+        assertEquals(1, resposta.totalElementos());
+        assertEquals(3, resposta.conteudo().get(0).quantidadeItens());   // 2 arroz + 1 camiseta
+        assertEquals(new BigDecimal("140.00"), resposta.conteudo().get(0).total());
+    }
+
+    @Test
+    @DisplayName("pesquisar: data final antes da inicial é recusada sem ir ao banco")
+    void pesquisarPeriodoInvertido() {
+        assertThrows(IllegalArgumentException.class, () -> vendaService.pesquisar(null, null,
+                LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 1), PageRequest.of(0, 20)));
+        verify(vendaRepository, never()).pesquisar(any(), any(), any(), any(), any());
     }
 }

@@ -1,13 +1,13 @@
 package br.com.igor.loja_api.servico;
 
-import java.util.List;
-
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.igor.loja_api.dto.AjusteEstoqueRequest;
 import br.com.igor.loja_api.dto.EntradaEstoqueRequest;
 import br.com.igor.loja_api.dto.MovimentacaoEstoqueResponse;
+import br.com.igor.loja_api.dto.PaginaResponse;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
 import br.com.igor.loja_api.modelo.ItemVenda;
 import br.com.igor.loja_api.modelo.MovimentacaoEstoque;
@@ -49,11 +49,10 @@ public class EstoqueService {
     }
 
     @Transactional(readOnly = true)
-    public List<MovimentacaoEstoqueResponse> historico(int codigo) {
-        buscarProduto(codigo);   // 404 se o produto não existe (em vez de lista vazia)
-        return movimentacaoRepository.findByProdutoCodigoOrderByDataHoraDescIdDesc(codigo).stream()
-                .map(MovimentacaoEstoqueResponse::de)
-                .toList();
+    public PaginaResponse<MovimentacaoEstoqueResponse> historico(int codigo, Pageable pageable) {
+        buscarProduto(codigo);   // 404 se o produto não existe (em vez de página vazia)
+        return PaginaResponse.de(movimentacaoRepository.findByProdutoCodigo(codigo, pageable),
+                MovimentacaoEstoqueResponse::de);
     }
 
     // chamado pelo VendaService DEPOIS de venda.finalizar() (o estoque já baixou)

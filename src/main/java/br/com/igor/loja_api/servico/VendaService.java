@@ -1,10 +1,16 @@
 package br.com.igor.loja_api.servico;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.igor.loja_api.dto.AbrirVendaRequest;
 import br.com.igor.loja_api.dto.DescontoRequest;
+import br.com.igor.loja_api.dto.PaginaResponse;
+import br.com.igor.loja_api.dto.VendaResumoResponse;
 import br.com.igor.loja_api.dto.ItemVendaRequest;
 import br.com.igor.loja_api.dto.PagamentoRequest;
 import br.com.igor.loja_api.dto.VendaResponse;
@@ -48,6 +54,21 @@ public class VendaService {
 
         Venda venda = vendaRepository.save(new Venda(caixa));   // o construtor recusa caixa fechado
         return VendaResponse.de(venda);
+    }
+
+    // a lista de vendas, com filtros opcionais (null = não filtra) e uma página por vez
+    @Transactional(readOnly = true)
+    public PaginaResponse<VendaResumoResponse> pesquisar(Long caixaId, StatusVenda status,
+                                                         LocalDate inicio, LocalDate fim, Pageable pageable) {
+        if (inicio != null && fim != null && fim.isBefore(inicio)) {
+            throw new IllegalArgumentException("A data final (" + fim + ") é anterior à inicial (" + inicio + ").");
+        }
+        // mesmo truque dos relatórios: de 00:00 do início até ANTES de 00:00 do dia seguinte ao fim
+        LocalDateTime comeco = inicio != null ? inicio.atStartOfDay() : null;
+        LocalDateTime depoisDoFim = fim != null ? fim.plusDays(1).atStartOfDay() : null;
+
+        return PaginaResponse.de(vendaRepository.pesquisar(caixaId, status, comeco, depoisDoFim, pageable),
+                VendaResumoResponse::de);
     }
 
     @Transactional(readOnly = true)

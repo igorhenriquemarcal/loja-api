@@ -3,6 +3,7 @@ package br.com.igor.loja_api.repositorio;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -25,6 +26,23 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
 
     // SELECT COUNT(*) ... : quantas vendas com esse status o caixa tem
     long countByCaixaIdAndStatus(Long caixaId, StatusVenda status);
+
+    // consulta de vendas com filtros OPCIONAIS, uma página por vez.
+    // "(:status IS NULL OR v.status = :status)": se o filtro não veio (null), a condição é sempre
+    // verdadeira e não filtra nada; se veio, compara. Assim UMA consulta serve para todas as combinações.
+    // com Page na volta, o Spring cria sozinho o "SELECT COUNT(...)" com o mesmo WHERE
+    @Query("""
+            SELECT v FROM Venda v
+            WHERE (:caixaId IS NULL OR v.caixa.id = :caixaId)
+              AND (:status IS NULL OR v.status = :status)
+              AND (:inicio IS NULL OR v.dataHora >= :inicio)
+              AND (:fim IS NULL OR v.dataHora < :fim)
+            """)
+    Page<Venda> pesquisar(@Param("caixaId") Long caixaId,
+                          @Param("status") StatusVenda status,
+                          @Param("inicio") LocalDateTime inicio,
+                          @Param("fim") LocalDateTime fim,
+                          Pageable pageable);
 
     // ---------------------------------------------------------------------
     // RELATÓRIOS: quando o nome do método não dá conta, escrevemos a consulta com @Query

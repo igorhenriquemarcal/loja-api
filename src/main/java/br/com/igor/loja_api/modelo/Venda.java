@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -56,6 +57,12 @@ public class Venda {
     @JoinColumn(name = "caixa_id")
     private Caixa caixa;
 
+    // desconto em R$ sobre a venda inteira (o percentual vira reais na hora de aplicar).
+    // vendas antigas, gravadas antes desta coluna existir, ficam com null no banco:
+    // por isso o getDesconto() trata null como zero
+    @Column(precision = 10, scale = 2)
+    private BigDecimal desconto = BigDecimal.ZERO;
+
     // construtor vazio exigido pelo JPA
     protected Venda() {
     }
@@ -92,10 +99,58 @@ public class Venda {
     public void removerItem(Long itemId) {
         garantirAberta();
 
-        boolean removeu = itens.removeIf(item -> item.getId().equals(itemId));
-        if (!removeu) {
-            throw new RecursoNaoEncontradoException("Item " + itemId + " não encontrado na venda " + id + ".");
+        ItemVenda item = itens.stream()
+                .filter(i -> i.getId().equals(itemId))
+                .findFirst()
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Item " + itemId + " não encontrado na venda " + id + "."));
+
+        // com desconto, a venda não pode ficar valendo zero (ou menos) depois de tirar o item
+        BigDecimal subtotalSemOItem = getSubtotal().subtract(item.getSubtotal());
+        if (getDesconto().signum() > 0 && getDesconto().compareTo(subtotalSemOItem) >= 0) {
+            throw new IllegalArgumentException("Sem esse item, o desconto de R$ " + getDesconto()
+                    + " ficaria maior que a venda. Remova o desconto antes.");
         }
+
+        itens.remove(item);
+    }
+
+    // desconto em reais sobre a venda inteira
+    public void aplicarDesconto(BigDecimal valor) {
+        garantirAberta();
+        if (itens.isEmpty()) {
+            throw new IllegalArgumentException("Adicione itens antes de dar desconto.");
+        }
+        // depois de começar a pagar, mudar o total bagunçaria o que já foi pago (ex.: PIX acima do total)
+        if (!pagamentos.isEmpty()) {
+            throw new IllegalArgumentException("Remova os pagamentos antes de dar desconto.");
+        }
+        if (valor.signum() <= 0) {
+            throw new IllegalArgumentException("O desconto precisa ser maior que zero.");
+        }
+        // a venda precisa continuar valendo alguma coisa
+        if (valor.compareTo(getSubtotal()) >= 0) {
+            throw new IllegalArgumentException("O desconto (R$ " + valor
+                    + ") precisa ser menor que o subtotal (R$ " + getSubtotal() + ").");
+        }
+        this.desconto = valor.setScale(2, RoundingMode.HALF_EVEN);
+    }
+
+    // desconto em %: vira reais na hora. Ex.: 10% de R$ 140,00 = R$ 14,00
+    public void aplicarDescontoPercentual(BigDecimal percentual) {
+        if (percentual.signum() <= 0 || percentual.compareTo(new BigDecimal("100")) >= 0) {
+            throw new IllegalArgumentException("O percentual precisa ser maior que 0 e menor que 100.");
+        }
+        BigDecimal valor = getSubtotal()
+                .multiply(percentual)
+                .divide(new BigDecimal("100"), 2, RoundingMode.HALF_EVEN);   // 2 casas: centavos
+        aplicarDesconto(valor);
+    }
+
+    // o operador desistiu do desconto: o total volta ao subtotal
+    public void removerDesconto() {
+        garantirAberta();
+        this.desconto = BigDecimal.ZERO;
     }
 
     // registra uma parte do pagamento
@@ -211,13 +266,23 @@ public class Venda {
         }
     }
 
-    // soma dos subtotais dos itens (calculado na hora, não fica no banco)
-    public BigDecimal getTotal() {
-        BigDecimal total = BigDecimal.ZERO;
+    // soma dos subtotais dos itens, ANTES do desconto (calculado na hora, não fica no banco)
+    public BigDecimal getSubtotal() {
+        BigDecimal soma = BigDecimal.ZERO;
         for (ItemVenda item : itens) {
-            total = total.add(item.getSubtotal());
+            soma = soma.add(item.getSubtotal());
         }
-        return total;
+        return soma;
+    }
+
+    // o que o cliente paga: subtotal - desconto.
+    // pagamento, troco e resumo do caixa usam este valor, então já enxergam o desconto
+    public BigDecimal getTotal() {
+        return getSubtotal().subtract(getDesconto());
+    }
+
+    public BigDecimal getDesconto() {
+        return desconto == null ? BigDecimal.ZERO : desconto;
     }
 
     // soma de todos os pagamentos

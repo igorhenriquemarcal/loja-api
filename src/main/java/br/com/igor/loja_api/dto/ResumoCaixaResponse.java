@@ -19,7 +19,8 @@ public record ResumoCaixaResponse(
         // vendas
         long quantidadeVendas,           // finalizadas
         long quantidadeCanceladas,
-        BigDecimal totalVendido,         // soma das vendas finalizadas
+        BigDecimal totalVendido,         // soma das vendas finalizadas (já com desconto)
+        BigDecimal totalDescontos,       // quanto foi dado de desconto no turno
         Map<FormaPagamento, BigDecimal> totalPorForma,   // DINHEIRO já sem o troco
 
         // gaveta (só dinheiro em espécie)

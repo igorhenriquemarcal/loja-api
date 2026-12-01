@@ -108,8 +108,10 @@ public class CaixaService {
         }
 
         BigDecimal totalVendido = BigDecimal.ZERO;
+        BigDecimal totalDescontos = BigDecimal.ZERO;
         for (Venda venda : finalizadas) {
             totalVendido = totalVendido.add(venda.getTotal());
+            totalDescontos = totalDescontos.add(venda.getDesconto());
             for (FormaPagamento forma : FormaPagamento.values()) {
                 BigDecimal valor = venda.getTotalPagoEm(forma);
                 if (forma == FormaPagamento.DINHEIRO) {
@@ -131,6 +133,7 @@ public class CaixaService {
                 finalizadas.size(),
                 vendaRepository.countByCaixaIdAndStatus(id, StatusVenda.CANCELADA),
                 totalVendido,
+                totalDescontos,
                 totalPorForma,
                 caixa.getValorAbertura(),
                 caixa.getTotal(TipoMovimentacao.SUPRIMENTO),

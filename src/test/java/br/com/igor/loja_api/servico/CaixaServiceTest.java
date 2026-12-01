@@ -259,4 +259,24 @@ class CaixaServiceTest {
         // gaveta: 100 de fundo + 60 das vendas em dinheiro - 50 de sangria
         assertEquals(new BigDecimal("110.00"), resumo.dinheiroEsperado());
     }
+
+    @Test
+    @DisplayName("resumo: vendido já vem com desconto, e o total de descontos aparece separado")
+    void resumoComDesconto() {
+        Caixa caixa = new Caixa(1, "Ana", new BigDecimal("100.00"));
+        Produto arroz = new Alimento(3, "Arroz 5kg", new BigDecimal("30.00"), 50, "31/12/2026");
+        Venda comDesconto = new Venda(caixa);
+        comDesconto.adicionarItem(arroz, 2);                       // 60,00
+        comDesconto.aplicarDesconto(new BigDecimal("6.00"));       // total 54,00
+        comDesconto.adicionarPagamento(FormaPagamento.DINHEIRO, new BigDecimal("54.00"));
+        comDesconto.finalizar();
+        when(caixaRepository.findById(1L)).thenReturn(Optional.of(caixa));
+        when(vendaRepository.findByCaixaIdAndStatus(1L, StatusVenda.FINALIZADA)).thenReturn(List.of(comDesconto));
+
+        ResumoCaixaResponse resumo = caixaService.resumo(1L);
+
+        assertEquals(new BigDecimal("54.00"), resumo.totalVendido());
+        assertEquals(new BigDecimal("6.00"), resumo.totalDescontos());
+        assertEquals(new BigDecimal("154.00"), resumo.dinheiroEsperado());   // 100 + 54
+    }
 }

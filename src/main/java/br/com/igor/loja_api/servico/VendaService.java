@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.igor.loja_api.dto.AbrirVendaRequest;
+import br.com.igor.loja_api.dto.DescontoRequest;
 import br.com.igor.loja_api.dto.ItemVendaRequest;
 import br.com.igor.loja_api.dto.PagamentoRequest;
 import br.com.igor.loja_api.dto.VendaResponse;
@@ -81,6 +82,27 @@ public class VendaService {
         Venda venda = buscarVenda(vendaId);
         venda.removerPagamento(pagamentoId);
         vendaRepository.flush();
+        return VendaResponse.de(venda);
+    }
+
+    // desconto em R$ ou em %: o request garante que veio só um dos dois
+    @Transactional
+    public VendaResponse aplicarDesconto(Long vendaId, DescontoRequest dados) {
+        Venda venda = buscarVenda(vendaId);
+        if (dados.percentual() != null) {
+            venda.aplicarDescontoPercentual(dados.percentual());
+        } else {
+            venda.aplicarDesconto(dados.valor());
+        }
+        vendaRepository.save(venda);
+        return VendaResponse.de(venda);
+    }
+
+    @Transactional
+    public VendaResponse removerDesconto(Long vendaId) {
+        Venda venda = buscarVenda(vendaId);
+        venda.removerDesconto();
+        vendaRepository.save(venda);
         return VendaResponse.de(venda);
     }
 

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.igor.loja_api.dto.AbrirVendaRequest;
+import br.com.igor.loja_api.dto.DescontoRequest;
 import br.com.igor.loja_api.dto.ItemVendaRequest;
 import br.com.igor.loja_api.dto.PagamentoRequest;
 import br.com.igor.loja_api.dto.VendaResponse;
@@ -57,6 +58,19 @@ public class VendaController {
     @DeleteMapping("/{id}/pagamentos/{pagamentoId}")
     public VendaResponse removerPagamento(@PathVariable Long id, @PathVariable Long pagamentoId) {
         return vendaService.removerPagamento(id, pagamentoId);
+    }
+
+    // POST /vendas/1/desconto  -> { "valor": 10.00 } ou { "percentual": 5 }
+    // (a venda tem UM desconto: mandar de novo troca o anterior)
+    @PostMapping("/{id}/desconto")
+    public VendaResponse aplicarDesconto(@PathVariable Long id, @Valid @RequestBody DescontoRequest dados) {
+        return vendaService.aplicarDesconto(id, dados);
+    }
+
+    // DELETE /vendas/1/desconto  -> tira o desconto, o total volta ao subtotal
+    @DeleteMapping("/{id}/desconto")
+    public VendaResponse removerDesconto(@PathVariable Long id) {
+        return vendaService.removerDesconto(id);
     }
 
     // POST /vendas/1/finalizar  -> cliente pagou: baixa o estoque e fecha a venda

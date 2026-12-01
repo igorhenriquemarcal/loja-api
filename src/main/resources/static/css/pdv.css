@@ -219,6 +219,29 @@ main {
     border-radius: 6px;
 }
 
+.botao-largo {
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+/* valor + tipo (R$ / %) lado a lado na janela de desconto */
+.campo-com-tipo {
+    display: grid;
+    grid-template-columns: 1fr 90px;
+    gap: 10px;
+}
+
+form select {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 10px;
+    font-size: 1rem;
+    border: 1px solid var(--borda);
+    border-radius: 6px;
+    background: #fff;
+}
+
 /* os 4 botões de forma de pagamento em grade 2 x 2 */
 .botoes-pagamento {
     display: grid;

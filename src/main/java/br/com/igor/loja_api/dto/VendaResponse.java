@@ -18,7 +18,9 @@ public record VendaResponse(
         LocalDateTime dataHoraCancelamento,
         StatusVenda status,
         List<ItemVendaResponse> itens,
-        BigDecimal total,
+        BigDecimal subtotal,     // soma dos itens
+        BigDecimal desconto,     // em R$
+        BigDecimal total,        // subtotal - desconto = o que o cliente paga
         List<PagamentoResponse> pagamentos,
         BigDecimal totalPago,
         BigDecimal faltaPagar,
@@ -40,6 +42,8 @@ public record VendaResponse(
                 venda.getDataHoraCancelamento(),
                 venda.getStatus(),
                 itens,
+                venda.getSubtotal(),
+                venda.getDesconto(),
                 venda.getTotal(),
                 pagamentos,
                 venda.getTotalPago(),

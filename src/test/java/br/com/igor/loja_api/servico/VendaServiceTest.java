@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import br.com.igor.loja_api.dto.VendaResponse;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
 import br.com.igor.loja_api.dto.AbrirVendaRequest;
+import br.com.igor.loja_api.dto.DescontoRequest;
 import br.com.igor.loja_api.modelo.Alimento;
 import br.com.igor.loja_api.modelo.Caixa;
 import br.com.igor.loja_api.modelo.EstoqueInsuficienteException;
@@ -268,5 +269,47 @@ class VendaServiceTest {
         when(caixaRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNaoEncontradoException.class, () -> vendaService.abrir(new AbrirVendaRequest(99L)));
+    }
+
+    // uma venda com os mesmos itens, mas ainda sem pagamento (desconto só antes de pagar)
+    private Venda vendaSemPagamento() {
+        Venda nova = new Venda(caixa);
+        nova.adicionarItem(arroz, 2);
+        nova.adicionarItem(camiseta, 1);   // subtotal 140,00
+        return nova;
+    }
+
+    @Test
+    @DisplayName("desconto em %: o service usa o percentual e grava a venda")
+    void aplicarDescontoPercentual() {
+        when(vendaRepository.findById(1L)).thenReturn(Optional.of(vendaSemPagamento()));
+
+        VendaResponse resposta = vendaService.aplicarDesconto(1L, new DescontoRequest(null, new BigDecimal("10")));
+
+        assertEquals(new BigDecimal("140.00"), resposta.subtotal());
+        assertEquals(new BigDecimal("14.00"), resposta.desconto());
+        assertEquals(new BigDecimal("126.00"), resposta.total());
+        verify(vendaRepository).save(any());
+    }
+
+    @Test
+    @DisplayName("desconto em R$: o service usa o valor")
+    void aplicarDescontoEmReais() {
+        when(vendaRepository.findById(1L)).thenReturn(Optional.of(vendaSemPagamento()));
+
+        VendaResponse resposta = vendaService.aplicarDesconto(1L, new DescontoRequest(new BigDecimal("15.50"), null));
+
+        assertEquals(new BigDecimal("124.50"), resposta.total());
+    }
+
+    @Test
+    @DisplayName("desconto recusado pela Venda não grava nada")
+    void descontoRecusadoNaoGrava() {
+        // a venda do @BeforeEach já tem pagamento: desconto é recusado
+        when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> vendaService.aplicarDesconto(1L, new DescontoRequest(new BigDecimal("10"), null)));
+        verify(vendaRepository, never()).save(any());
     }
 }

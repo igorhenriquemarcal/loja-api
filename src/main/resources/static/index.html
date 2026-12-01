@@ -86,6 +86,18 @@
         <div class="cartao painel-total">
             <h2>Total</h2>
             <p id="numero-venda" class="texto-fraco"></p>
+
+            <!-- só aparece quando a venda tem desconto -->
+            <table id="linhas-desconto" class="tabela-valores" hidden>
+                <tr><td>Subtotal</td><td id="valor-subtotal"></td></tr>
+                <tr>
+                    <td>Desconto
+                        <button id="btn-remover-desconto" class="botao-remover" title="Remover desconto">×</button>
+                    </td>
+                    <td id="valor-desconto" class="sobra"></td>
+                </tr>
+            </table>
+
             <p id="valor-total" class="total">R$ 0,00</p>
 
             <!-- só aparece quando a venda tem pelo menos 1 item -->
@@ -95,6 +107,9 @@
                     <tr><td>Falta</td><td id="valor-falta">R$ 0,00</td></tr>
                     <tr><td>Troco</td><td id="valor-troco">R$ 0,00</td></tr>
                 </table>
+
+                <!-- desconto só antes de começar a pagar (o JS desliga o botão depois) -->
+                <button id="btn-desconto" class="botao botao-largo">Desconto (F6)</button>
 
                 <ul id="lista-pagamentos" class="lista-pagamentos"></ul>
 
@@ -160,6 +175,31 @@
         <div class="acoes">
             <button type="button" id="btn-cancelar-movimentacao" class="botao">Voltar</button>
             <button type="submit" class="botao botao-principal botao-auto">Confirmar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- ===== JANELA: desconto na venda, em R$ ou em % ===== -->
+<dialog id="dialogo-desconto">
+    <form id="form-desconto">
+        <h2>Desconto</h2>
+        <p id="explicacao-desconto" class="texto-fraco"></p>
+        <div class="campo-com-tipo">
+            <label>
+                Valor
+                <input type="number" name="valor" min="0.01" step="0.01" required>
+            </label>
+            <label>
+                Tipo
+                <select name="tipo">
+                    <option value="valor">R$</option>
+                    <option value="percentual">%</option>
+                </select>
+            </label>
+        </div>
+        <div class="acoes">
+            <button type="button" id="btn-cancelar-desconto" class="botao">Voltar</button>
+            <button type="submit" class="botao botao-principal botao-auto">Aplicar</button>
         </div>
     </form>
 </dialog>

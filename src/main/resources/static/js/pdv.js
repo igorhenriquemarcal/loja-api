@@ -232,6 +232,7 @@ function mostrarResumo(resumo) {
             <tr class="titulo"><td>Vendas</td><td></td></tr>
             <tr><td>Finalizadas</td><td>${resumo.quantidadeVendas}</td></tr>
             <tr><td>Canceladas</td><td>${resumo.quantidadeCanceladas}</td></tr>
+            <tr><td>Descontos concedidos</td><td>${dinheiro(resumo.totalDescontos)}</td></tr>
             <tr><td>Total vendido</td><td>${dinheiro(resumo.totalVendido)}</td></tr>
             ${linhasFormas}
 
@@ -326,6 +327,12 @@ function mostrarVenda(venda, foco = "codigo") {
     el("numero-venda").textContent = `Venda nº ${venda.id}`;
     el("valor-total").textContent = dinheiro(venda.total);
 
+    // subtotal e desconto só aparecem quando existe desconto
+    const temDesconto = Number(venda.desconto) > 0;
+    el("linhas-desconto").hidden = !temDesconto;
+    el("valor-subtotal").textContent = dinheiro(venda.subtotal);
+    el("valor-desconto").textContent = "− " + dinheiro(venda.desconto);
+
     // monta as linhas da tabela criando os elementos um a um
     // (textContent é seguro: o nome do produto nunca vira HTML)
     const corpo = el("lista-itens");
@@ -402,6 +409,11 @@ function mostrarPagamento(venda) {
 
     // só dá para finalizar quando a venda tem itens e nada falta pagar
     el("btn-finalizar").disabled = !(temItens && falta === 0);
+
+    // desconto só antes do primeiro pagamento (a API também confere isso)
+    const jaPagou = venda.pagamentos.length > 0;
+    el("btn-desconto").disabled = jaPagou;
+    el("btn-desconto").title = jaPagou ? "Remova os pagamentos para dar desconto" : "";
 }
 
 function semVenda() {
@@ -412,6 +424,7 @@ function semVenda() {
     el("btn-cancelar-venda").hidden = true;
     el("area-pagamento").hidden = true;
     el("numero-venda").textContent = "";
+    el("linhas-desconto").hidden = true;
     el("valor-total").textContent = dinheiro(0);
 }
 
@@ -546,6 +559,66 @@ async function removerPagamento(pagamentoId) {
         avisar(erro.message, true);
     }
 }
+
+// ---------------------------------------------------------------------
+// Desconto
+// ---------------------------------------------------------------------
+
+function abrirDesconto() {
+    const venda = estado.venda;
+    if (!venda || el("area-pagamento").hidden || el("btn-desconto").disabled) {
+        return;   // sem itens, ou já começou a pagar
+    }
+    const formulario = el("form-desconto");
+    formulario.reset();
+    el("explicacao-desconto").textContent = `Subtotal da venda: ${dinheiro(venda.subtotal)}.`;
+    el("dialogo-desconto").showModal();
+    formulario.elements.valor.focus();
+}
+
+el("btn-desconto").addEventListener("click", abrirDesconto);
+el("btn-cancelar-desconto").addEventListener("click", () => el("dialogo-desconto").close());
+
+el("form-desconto").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const campos = evento.target.elements;
+
+    // monta { valor: 10 } ou { percentual: 10 }: o nome da chave vem do <select>.
+    // [campos.tipo.value] entre colchetes = "use o TEXTO desta variável como nome da chave"
+    const corpo = { [campos.tipo.value]: Number(campos.valor.value) };
+
+    try {
+        const venda = await api("POST", `/vendas/${estado.venda.id}/desconto`, corpo);
+        el("dialogo-desconto").close();
+        mostrarVenda(venda, "pagamento");
+        avisar(`Desconto de ${dinheiro(venda.desconto)} aplicado.`);
+    } catch (erro) {
+        avisar(erro.message, true);   // ex.: desconto maior que o subtotal
+        campos.valor.select();
+    }
+});
+
+el("btn-remover-desconto").addEventListener("click", async () => {
+    try {
+        const venda = await api("DELETE", `/vendas/${estado.venda.id}/desconto`);
+        mostrarVenda(venda, "pagamento");
+        avisar("Desconto removido.");
+    } catch (erro) {
+        avisar(erro.message, true);
+    }
+});
+
+// atalho de teclado: F6 abre o desconto
+document.addEventListener("keydown", (evento) => {
+    if (evento.key === "F6" && !el("tela-venda").hidden) {
+        evento.preventDefault();
+        abrirDesconto();
+    }
+});
+
+// ---------------------------------------------------------------------
+// Finalização
+// ---------------------------------------------------------------------
 
 async function finalizar() {
     if (!estado.venda || el("btn-finalizar").disabled) {

@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.com.igor.loja_api.dto.ProdutoRequest;
 import br.com.igor.loja_api.dto.ProdutoUpdateRequest;
@@ -18,10 +19,12 @@ import br.com.igor.loja_api.repositorio.ProdutoRepository;
 public class ProdutoService {
 
     private final ProdutoRepository repositorio;
+    private final EstoqueService estoqueService;
 
-    // o Spring entrega o repositório pronto aqui
-    public ProdutoService(ProdutoRepository repositorio) {
+    // o Spring entrega o repositório e a cozinha do estoque prontos aqui
+    public ProdutoService(ProdutoRepository repositorio, EstoqueService estoqueService) {
         this.repositorio = repositorio;
+        this.estoqueService = estoqueService;
 
         // dados de exemplo: só entram se o banco estiver vazio
         if (repositorio.count() == 0) {
@@ -51,6 +54,8 @@ public class ProdutoService {
 
     // cria o produto do tipo certo
     // (os campos já chegam conferidos pelo @Valid do controller; aqui ficam só as regras de negócio)
+    // @Transactional: o produto e a movimentação de "Estoque inicial" são gravados juntos (ou nenhum)
+    @Transactional
     public Produto cadastrar(ProdutoRequest dados) {
         // 1. o código já existe?
         if (repositorio.existsById(dados.codigo())) {
@@ -89,7 +94,9 @@ public class ProdutoService {
 
         // 4. guarda no banco
         produto.setCodigoBarras(dados.codigoBarras());
-        return repositorio.save(produto);
+        Produto salvo = repositorio.save(produto);
+        estoqueService.registrarEstoqueInicial(salvo);   // o histórico já começa com a entrada inicial
+        return salvo;
     }
 
     // devolve o produto alterado, ou null se o código não existir
@@ -107,7 +114,7 @@ public class ProdutoService {
 
         produto.setNome(dados.nome().trim());
         produto.setPreco(dados.preco());
-        produto.setEstoque(dados.estoque());
+        // o estoque NÃO muda aqui: use /produtos/{codigo}/estoque/entradas ou /ajustes (que guardam histórico)
         produto.setCodigoBarras(dados.codigoBarras());
         return repositorio.save(produto);
     }
@@ -116,6 +123,11 @@ public class ProdutoService {
     public boolean remover(int codigo) {
         if (!repositorio.existsById(codigo)) {
             return false;
+        }
+        // apagar o produto deixaria o histórico (e as vendas) apontando para o nada
+        if (estoqueService.temHistorico(codigo)) {
+            throw new IllegalArgumentException("O produto " + codigo
+                    + " tem movimentações de estoque e não pode ser apagado.");
         }
         repositorio.deleteById(codigo);
         return true;

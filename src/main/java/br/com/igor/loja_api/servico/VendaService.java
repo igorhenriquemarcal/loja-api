@@ -11,6 +11,7 @@ import br.com.igor.loja_api.dto.VendaResponse;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
 import br.com.igor.loja_api.modelo.Caixa;
 import br.com.igor.loja_api.modelo.Produto;
+import br.com.igor.loja_api.modelo.StatusVenda;
 import br.com.igor.loja_api.modelo.Venda;
 import br.com.igor.loja_api.repositorio.CaixaRepository;
 import br.com.igor.loja_api.repositorio.ProdutoRepository;
@@ -23,15 +24,19 @@ public class VendaService {
     private final ProdutoRepository produtoRepository;
     private final CaixaRepository caixaRepository;
     private final CaixaService caixaService;
+    private final EstoqueService estoqueService;
 
-    // a cozinha da venda precisa de três despensas (comandas, produtos e caixas)
-    // e pede ajuda à cozinha do caixa para saber quanto dinheiro tem na gaveta
+    // a cozinha da venda precisa de três despensas (comandas, produtos e caixas),
+    // pede ajuda à cozinha do caixa (quanto dinheiro tem na gaveta)
+    // e à cozinha do estoque (anotar no histórico o que saiu e o que voltou)
     public VendaService(VendaRepository vendaRepository, ProdutoRepository produtoRepository,
-                        CaixaRepository caixaRepository, CaixaService caixaService) {
+                        CaixaRepository caixaRepository, CaixaService caixaService,
+                        EstoqueService estoqueService) {
         this.vendaRepository = vendaRepository;
         this.produtoRepository = produtoRepository;
         this.caixaRepository = caixaRepository;
         this.caixaService = caixaService;
+        this.estoqueService = estoqueService;
     }
 
     // @Transactional: tudo dentro do método acontece numa "transação" do banco
@@ -114,6 +119,7 @@ public class VendaService {
         Venda venda = buscarVenda(vendaId);
         venda.finalizar();              // muda status e estoque dos produtos (em memória)
         vendaRepository.save(venda);    // deixa explícito: grava a venda (os produtos vão junto no commit)
+        estoqueService.registrarVenda(venda);   // uma linha no histórico para cada item (mesma transação)
         return VendaResponse.de(venda);
     }
 
@@ -121,8 +127,14 @@ public class VendaService {
     @Transactional
     public VendaResponse cancelar(Long vendaId) {
         Venda venda = buscarVenda(vendaId);
+        // guarda ANTES de cancelar: só venda que estava finalizada mexeu no estoque
+        boolean estavaFinalizada = venda.getStatus() == StatusVenda.FINALIZADA;
+
         venda.cancelar(caixaService.dinheiroEmGaveta(venda.getCaixa()));
         vendaRepository.save(venda);
+        if (estavaFinalizada) {
+            estoqueService.registrarEstorno(venda);
+        }
         return VendaResponse.de(venda);
     }
 

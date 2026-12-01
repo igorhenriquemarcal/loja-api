@@ -7,7 +7,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 // a "ficha" que chega no PUT /produtos/{codigo}
@@ -23,8 +22,7 @@ public record ProdutoUpdateRequest(
         @Digits(integer = 8, fraction = 2, message = "O preço deve ter no máximo 8 dígitos inteiros e 2 casas decimais.")
         BigDecimal preco,
 
-        @PositiveOrZero(message = "O estoque não pode ser negativo.")
-        int estoque,
+        // sem "estoque": ele só muda por entrada/ajuste/venda, que ficam no histórico
 
         // PUT troca tudo: se não vier, o produto fica sem código de barras
         @Pattern(regexp = "\\d{8}|\\d{13}", message = "O código de barras deve ter 8 ou 13 números.")

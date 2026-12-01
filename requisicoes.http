@@ -19,14 +19,14 @@ GET {{base}}/produtos
 ### 1.2 Buscar por nome
 GET {{base}}/produtos?nome=arr
 
-### 1.3 Dar um código de barras ao Arroz (PUT troca tudo: mande nome, preço e estoque atuais)
+### 1.3 Dar um código de barras ao Arroz (PUT troca nome, preço e código de barras)
+# o estoque NÃO muda pelo PUT: use o bloco 6 (entradas e ajustes, que ficam no histórico)
 PUT {{base}}/produtos/3
 Content-Type: application/json
 
 {
   "nome": "Arroz 5kg",
   "preco": 30.00,
-  "estoque": 50,
   "codigoBarras": "7891234567895"
 }
 
@@ -286,3 +286,43 @@ Content-Type: application/json
 {
   "caixaId": {{caixaId}}
 }
+
+
+### ---------------------------------------------------------------------
+### 6. ESTOQUE COM HISTÓRICO (o "kardex")
+### ---------------------------------------------------------------------
+
+### 6.1 Entrada: chegaram 10 pacotes de arroz do fornecedor
+POST {{base}}/produtos/3/estoque/entradas
+Content-Type: application/json
+
+{
+  "quantidade": 10,
+  "motivo": "NF 1234 do fornecedor"
+}
+
+### 6.2 Ajuste (inventário): contaram a prateleira e informam quanto TEM
+# o sistema calcula a diferença sozinho (ex.: tinha 57, contaram 55 -> -2)
+POST {{base}}/produtos/3/estoque/ajustes
+Content-Type: application/json
+
+{
+  "quantidadeContada": 55,
+  "motivo": "2 pacotes rasgados"
+}
+
+### 6.3 ERRO esperado (400): ajustar para o mesmo valor que já está
+POST {{base}}/produtos/3/estoque/ajustes
+Content-Type: application/json
+
+{
+  "quantidadeContada": 55,
+  "motivo": "conferência"
+}
+
+### 6.4 Histórico do arroz (do mais novo para o mais antigo)
+# vendas finalizadas e canceladas também aparecem aqui (tipos VENDA e ESTORNO_VENDA)
+GET {{base}}/produtos/3/estoque/movimentacoes
+
+### 6.5 ERRO esperado (400): produto com histórico não pode ser apagado
+DELETE {{base}}/produtos/3

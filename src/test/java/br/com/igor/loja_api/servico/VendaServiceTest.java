@@ -55,6 +55,11 @@ class VendaServiceTest {
     @Mock
     private CaixaService caixaService;
 
+    // o histórico do estoque: aqui só conferimos SE o VendaService pediu para anotar
+    // (o que ele anota é testado no EstoqueServiceTest)
+    @Mock
+    private EstoqueService estoqueService;
+
     // @InjectMocks = cria o VendaService DE VERDADE, entregando os mocks acima no construtor
     @InjectMocks
     private VendaService vendaService;
@@ -98,6 +103,8 @@ class VendaServiceTest {
 
         // verify = confere se o service CHAMOU a despensa para gravar a venda
         verify(vendaRepository).save(venda);
+        // ...e se pediu para anotar a saída no histórico do estoque
+        verify(estoqueService).registrarVenda(venda);
     }
 
     @Test
@@ -106,7 +113,7 @@ class VendaServiceTest {
         when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
 
         // alguém vendeu camisetas em outro caixa enquanto esta venda estava aberta
-        camiseta.setEstoque(0);
+        camiseta.baixarEstoque(20);   // as 20 camisetas acabaram
 
         // assertThrows: o teste PASSA se essa exceção for lançada
         EstoqueInsuficienteException erro = assertThrows(EstoqueInsuficienteException.class,
@@ -162,6 +169,8 @@ class VendaServiceTest {
         assertEquals(50, arroz.getEstoque());
         assertEquals(20, camiseta.getEstoque());
         verify(vendaRepository).save(venda);
+        // venda aberta nunca baixou estoque: não há estorno para anotar
+        verify(estoqueService, never()).registrarEstorno(any());
     }
 
     @Test
@@ -176,6 +185,7 @@ class VendaServiceTest {
         assertEquals(StatusVenda.CANCELADA, venda.getStatus());
         assertEquals(50, arroz.getEstoque());      // voltou
         assertEquals(20, camiseta.getEstoque());   // voltou
+        verify(estoqueService).registrarEstorno(venda);
     }
 
     @Test

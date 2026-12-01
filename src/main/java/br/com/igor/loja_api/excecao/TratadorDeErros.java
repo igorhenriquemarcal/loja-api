@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import br.com.igor.loja_api.modelo.EstoqueInsuficienteException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -62,5 +63,14 @@ public class TratadorDeErros {
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("erro", ex.getMessage());
         return ResponseEntity.badRequest().body(corpo);   // 400
+    }
+
+    // o banco recusou porque outro registro depende deste (chave estrangeira).
+    // ex.: apagar um produto que está numa venda. Antes isso virava um 500 feio
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> tratarRegistroEmUso(DataIntegrityViolationException ex) {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("erro", "Não foi possível concluir: este registro está ligado a outros dados (ex.: vendas).");
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(corpo);   // 409
     }
 }

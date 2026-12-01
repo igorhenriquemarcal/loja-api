@@ -75,20 +75,39 @@ public abstract class Produto {
         return estoque;
     }
 
-    public void setEstoque(int estoque) {
-        this.estoque = estoque;
-    }
+    // não existe mais setEstoque: o estoque só muda pelos métodos abaixo, que têm regra,
+    // e o EstoqueService grava uma MovimentacaoEstoque para cada mudança (o histórico)
 
     public abstract String descricaoExtra();
 
     public abstract BigDecimal calcularFrete();
 
-    // põe de volta na prateleira (usado quando uma venda finalizada é cancelada)
-    public void devolverEstoque(int quantidade) {
+    // põe na prateleira: mercadoria que chegou do fornecedor (entrada)
+    public void adicionarEstoque(int quantidade) {
         if (quantidade <= 0) {
             throw new IllegalArgumentException("Quantidade deve ser maior que zero.");
         }
         estoque += quantidade;
+    }
+
+    // põe de volta na prateleira (usado quando uma venda finalizada é cancelada).
+    // a conta é a mesma da entrada; o nome diferente deixa claro O MOTIVO de quem chama
+    public void devolverEstoque(int quantidade) {
+        adicionarEstoque(quantidade);
+    }
+
+    // inventário: o operador contou a prateleira e informa quanto TEM de verdade.
+    // devolve a diferença (positiva = sobrou, negativa = faltou), que vira a movimentação
+    public int ajustarEstoque(int quantidadeContada) {
+        if (quantidadeContada < 0) {
+            throw new IllegalArgumentException("A quantidade contada não pode ser negativa.");
+        }
+        if (quantidadeContada == estoque) {
+            throw new IllegalArgumentException("O estoque de " + nome + " já é " + estoque + ": nada para ajustar.");
+        }
+        int diferenca = quantidadeContada - estoque;
+        estoque = quantidadeContada;
+        return diferenca;
     }
 
     // tira da prateleira; recusa se não tiver o suficiente

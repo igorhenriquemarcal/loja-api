@@ -12,7 +12,12 @@
 <header class="topo">
     <h1>PDV Loja</h1>
     <div id="info-caixa" class="info-caixa">Nenhum caixa aberto</div>
-    <button id="btn-fechar-caixa" class="botao botao-perigo" hidden>Fechar caixa</button>
+    <!-- só aparecem com o caixa aberto (ver mostrarTela no pdv.js) -->
+    <div id="acoes-caixa" class="acoes-caixa" hidden>
+        <button id="btn-suprimento" class="botao" title="Pôr dinheiro na gaveta">+ Suprimento</button>
+        <button id="btn-sangria" class="botao" title="Tirar dinheiro da gaveta">− Sangria</button>
+        <button id="btn-fechar-caixa" class="botao botao-perigo">Fechar caixa</button>
+    </div>
 </header>
 
 <main>
@@ -135,6 +140,26 @@
         <div class="acoes">
             <button type="button" id="btn-cancelar-fechamento" class="botao">Voltar</button>
             <button type="submit" class="botao botao-perigo">Confirmar fechamento</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- ===== JANELA: sangria ou suprimento (a mesma janela serve para os dois) ===== -->
+<dialog id="dialogo-movimentacao">
+    <form id="form-movimentacao">
+        <h2 id="titulo-movimentacao">Sangria</h2>
+        <p id="explicacao-movimentacao" class="texto-fraco"></p>
+        <label>
+            Valor (R$)
+            <input type="number" name="valor" min="0.01" step="0.01" required>
+        </label>
+        <label>
+            Motivo
+            <input type="text" name="motivo" maxlength="120" required>
+        </label>
+        <div class="acoes">
+            <button type="button" id="btn-cancelar-movimentacao" class="botao">Voltar</button>
+            <button type="submit" class="botao botao-principal botao-auto">Confirmar</button>
         </div>
     </form>
 </dialog>

@@ -81,7 +81,7 @@ function mostrarTela(qual) {
     el("tela-abrir-caixa").hidden = qual !== "abrir";
     el("tela-venda").hidden = qual !== "venda";
     el("tela-resumo").hidden = qual !== "resumo";
-    el("btn-fechar-caixa").hidden = qual !== "venda";
+    el("acoes-caixa").hidden = qual !== "venda";   // suprimento, sangria e fechar
 }
 
 // ---------------------------------------------------------------------
@@ -251,6 +251,64 @@ function mostrarResumo(resumo) {
 }
 
 el("btn-novo-caixa").addEventListener("click", semCaixa);
+
+// ---------------------------------------------------------------------
+// Sangria e suprimento (a mesma janela serve para os dois)
+// ---------------------------------------------------------------------
+
+// textos de cada tipo; "caminho" é o final da URL na API
+const MOVIMENTACOES = {
+    SANGRIA: {
+        titulo: "Sangria",
+        explicacao: "Tirar dinheiro da gaveta (ex.: levar ao cofre).",
+        caminho: "sangrias",
+        sucesso: "Sangria registrada."
+    },
+    SUPRIMENTO: {
+        titulo: "Suprimento",
+        explicacao: "Pôr dinheiro na gaveta (ex.: mais moedas para troco).",
+        caminho: "suprimentos",
+        sucesso: "Suprimento registrado."
+    }
+};
+
+let tipoMovimentacao = null;   // qual dos dois a janela está fazendo agora
+
+function abrirMovimentacao(tipo) {
+    tipoMovimentacao = tipo;
+    const textos = MOVIMENTACOES[tipo];
+    const formulario = el("form-movimentacao");
+    formulario.reset();
+    el("titulo-movimentacao").textContent = textos.titulo;
+    el("explicacao-movimentacao").textContent =
+        `${textos.explicacao} Na gaveta agora: ${dinheiro(estado.caixa.dinheiroEmGaveta)}.`;
+    el("dialogo-movimentacao").showModal();
+    formulario.elements.valor.focus();
+}
+
+el("btn-sangria").addEventListener("click", () => abrirMovimentacao("SANGRIA"));
+el("btn-suprimento").addEventListener("click", () => abrirMovimentacao("SUPRIMENTO"));
+el("btn-cancelar-movimentacao").addEventListener("click", () => el("dialogo-movimentacao").close());
+
+el("form-movimentacao").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const campos = evento.target.elements;
+    const textos = MOVIMENTACOES[tipoMovimentacao];
+    try {
+        // a API devolve o caixa já atualizado: usamos ele direto no topo
+        const caixa = await api("POST", `/caixas/${estado.caixa.id}/${textos.caminho}`, {
+            valor: Number(campos.valor.value),
+            motivo: campos.motivo.value
+        });
+        atualizarTopo(caixa);
+        el("dialogo-movimentacao").close();
+        avisar(`${textos.sucesso} Gaveta: ${dinheiro(caixa.dinheiroEmGaveta)}`);
+    } catch (erro) {
+        // a janela fica aberta para corrigir o valor (ex.: sangria maior que a gaveta)
+        avisar(erro.message, true);
+        campos.valor.select();
+    }
+});
 
 // ---------------------------------------------------------------------
 // Venda

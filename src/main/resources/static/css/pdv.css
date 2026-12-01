@@ -48,8 +48,15 @@ h1, h2 {
 }
 
 .info-caixa {
-    flex: 1;   /* ocupa o espaço do meio e empurra o botão para a direita */
+    flex: 1;   /* ocupa o espaço do meio e empurra os botões para a direita */
     color: #cfd6dd;
+}
+
+/* botões do caixa no topo, lado a lado */
+.acoes-caixa {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
 /* ===== Conteúdo ===== */
@@ -286,6 +293,11 @@ form input {
     background: var(--perigo);
     border-color: var(--perigo);
     color: #fff;
+}
+
+/* botão principal sem ocupar a linha toda (ex.: "Confirmar" ao lado do "Voltar") */
+.botao-principal.botao-auto {
+    width: auto;
 }
 
 /* ===== Janela de fechamento ===== */

@@ -11,6 +11,11 @@
 <!-- ===== TOPO: nome do sistema + situação do caixa ===== -->
 <header class="topo">
     <h1>PDV Loja</h1>
+    <!-- menu: o link da página atual ganha a classe "ativo" -->
+    <nav class="menu">
+        <a href="index.html" class="ativo">PDV</a>
+        <a href="vendas.html">Vendas</a>
+    </nav>
     <div id="info-caixa" class="info-caixa">Nenhum caixa aberto</div>
     <!-- só aparecem com o caixa aberto (ver mostrarTela no pdv.js) -->
     <div id="acoes-caixa" class="acoes-caixa" hidden>
@@ -218,6 +223,8 @@
 <!-- ===== AVISO: mensagens de sucesso e erro que somem sozinhas ===== -->
 <div id="aviso" class="aviso" hidden></div>
 
+<!-- primeiro os ajudantes comuns, depois o script da página (que usa os ajudantes) -->
+<script src="js/comum.js"></script>
 <script src="js/pdv.js"></script>
 </body>
 </html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendas · PDV Loja</title>
+    <link rel="stylesheet" href="css/pdv.css">
+</head>
+<body>
+
+<header class="topo">
+    <h1>PDV Loja</h1>
+    <nav class="menu">
+        <a href="index.html">PDV</a>
+        <a href="vendas.html" class="ativo">Vendas</a>
+    </nav>
+</header>
+
+<main>
+    <section class="cartao">
+        <h2>Consulta de vendas</h2>
+
+        <!-- filtros: todos opcionais (vazio = não filtra) -->
+        <form id="form-filtros" class="filtros">
+            <label>
+                Caixa (id)
+                <input type="number" name="caixaId" min="1" placeholder="Todos">
+            </label>
+            <label>
+                Status
+                <select name="status">
+                    <option value="">Todos</option>
+                    <option value="ABERTA">Aberta</option>
+                    <option value="FINALIZADA">Finalizada</option>
+                    <option value="CANCELADA">Cancelada</option>
+                </select>
+            </label>
+            <label>
+                De
+                <input type="date" name="inicio">
+            </label>
+            <label>
+                Até
+                <input type="date" name="fim">
+            </label>
+            <div class="filtros-botoes">
+                <button type="submit" class="botao botao-principal botao-auto">Filtrar</button>
+                <button type="button" id="btn-limpar" class="botao">Limpar</button>
+            </div>
+        </form>
+
+        <table class="tabela-itens">
+            <thead>
+            <tr>
+                <th>Nº</th>
+                <th>Data/hora</th>
+                <th class="numero">Caixa</th>
+                <th>Status</th>
+                <th class="numero">Itens</th>
+                <th class="numero">Desconto</th>
+                <th class="numero">Total</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody id="lista-vendas"></tbody>
+        </table>
+        <p id="vendas-vazio" class="em-breve" hidden>Nenhuma venda encontrada com esses filtros.</p>
+
+        <!-- paginação: anterior / "Página 1 de 3" / próxima -->
+        <div class="paginacao">
+            <button id="btn-anterior" class="botao" disabled>← Anterior</button>
+            <span id="info-pagina" class="texto-fraco"></span>
+            <label class="por-pagina">
+                Por página
+                <select id="campo-tamanho">
+                    <option>5</option>
+                    <option>10</option>
+                    <option selected>20</option>
+                    <option>50</option>
+                </select>
+            </label>
+            <button id="btn-proxima" class="botao" disabled>Próxima →</button>
+        </div>
+    </section>
+</main>
+
+<!-- ===== JANELA: detalhes de uma venda ===== -->
+<dialog id="dialogo-venda" class="dialogo-largo">
+    <h2 id="titulo-venda"></h2>
+    <p id="info-venda" class="texto-fraco"></p>
+
+    <table class="tabela-itens">
+        <thead>
+        <tr>
+            <th>Produto</th>
+            <th class="numero">Qtd</th>
+            <th class="numero">Preço</th>
+            <th class="numero">Subtotal</th>
+        </tr>
+        </thead>
+        <tbody id="detalhe-itens"></tbody>
+    </table>
+
+    <table class="tabela-valores detalhe-valores">
+        <tr><td>Subtotal</td><td id="detalhe-subtotal"></td></tr>
+        <tr><td>Desconto</td><td id="detalhe-desconto"></td></tr>
+        <tr><td>Total</td><td id="detalhe-total"></td></tr>
+        <tr><td>Pago</td><td id="detalhe-pago"></td></tr>
+        <tr><td>Troco</td><td id="detalhe-troco"></td></tr>
+    </table>
+
+    <ul id="detalhe-pagamentos" class="lista-pagamentos"></ul>
+
+    <div class="acoes">
+        <!-- só aparece em venda FINALIZADA: estorno (os produtos voltam ao estoque) -->
+        <button id="btn-cancelar-finalizada" class="botao botao-perigo" hidden>Cancelar venda (estorno)</button>
+        <button id="btn-fechar-detalhes" class="botao">Fechar</button>
+    </div>
+</dialog>
+
+<div id="aviso" class="aviso" hidden></div>
+
+<script src="js/comum.js"></script>
+<script src="js/vendas.js"></script>
+</body>
+</html>

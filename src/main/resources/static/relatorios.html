@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatórios · PDV Loja</title>
+    <link rel="stylesheet" href="css/pdv.css">
+</head>
+<body>
+
+<header class="topo">
+    <h1>PDV Loja</h1>
+    <nav class="menu">
+        <a href="index.html">PDV</a>
+        <a href="vendas.html">Vendas</a>
+        <a href="estoque.html">Estoque</a>
+        <a href="relatorios.html" class="ativo">Relatórios</a>
+    </nav>
+</header>
+
+<main class="relatorios">
+
+    <!-- ===== Período ===== -->
+    <section class="cartao">
+        <h2>Relatórios</h2>
+        <form id="form-periodo" class="filtros filtros-periodo">
+            <label>
+                De
+                <input type="date" name="inicio" required>
+            </label>
+            <label>
+                Até
+                <input type="date" name="fim" required>
+            </label>
+            <label>
+                Mais vendidos
+                <select name="limite">
+                    <option value="5">Top 5</option>
+                    <option value="10" selected>Top 10</option>
+                    <option value="20">Top 20</option>
+                </select>
+            </label>
+            <div class="filtros-botoes">
+                <button type="submit" class="botao botao-principal botao-auto">Ver</button>
+            </div>
+        </form>
+        <!-- atalhos: data-dias = quantos dias para trás (0 = só hoje); "mes" = desde o dia 1 -->
+        <div class="atalhos">
+            <button type="button" class="botao botao-pequeno" data-dias="0">Hoje</button>
+            <button type="button" class="botao botao-pequeno" data-dias="6">7 dias</button>
+            <button type="button" class="botao botao-pequeno" data-dias="29">30 dias</button>
+            <button type="button" class="botao botao-pequeno" data-dias="mes">Este mês</button>
+        </div>
+    </section>
+
+    <!-- ===== Cartões de resumo ===== -->
+    <section class="resumo-cartoes">
+        <div class="cartao cartao-numero">
+            <span class="texto-fraco">Vendas</span>
+            <strong id="card-quantidade">0</strong>
+        </div>
+        <div class="cartao cartao-numero">
+            <span class="texto-fraco">Faturamento</span>
+            <strong id="card-total">R$ 0,00</strong>
+        </div>
+        <div class="cartao cartao-numero">
+            <span class="texto-fraco">Descontos dados</span>
+            <strong id="card-descontos">R$ 0,00</strong>
+        </div>
+        <div class="cartao cartao-numero">
+            <span class="texto-fraco" title="Faturamento ÷ número de vendas">Ticket médio</span>
+            <strong id="card-ticket">R$ 0,00</strong>
+        </div>
+    </section>
+
+    <div class="relatorios-colunas">
+        <!-- ===== Vendas por dia (com barras) ===== -->
+        <section class="cartao">
+            <h2>Vendas por dia</h2>
+            <table class="tabela-itens tabela-dias">
+                <thead>
+                <tr>
+                    <th>Dia</th>
+                    <th class="numero">Vendas</th>
+                    <th class="numero">Descontos</th>
+                    <th class="numero">Total</th>
+                    <th class="coluna-barra"></th>
+                </tr>
+                </thead>
+                <tbody id="lista-dias"></tbody>
+            </table>
+            <p id="dias-vazio" class="em-breve" hidden>Nenhuma venda finalizada no período.</p>
+        </section>
+
+        <!-- ===== Produtos mais vendidos ===== -->
+        <section class="cartao">
+            <h2>Mais vendidos</h2>
+            <table class="tabela-itens">
+                <thead>
+                <tr>
+                    <th class="numero">#</th>
+                    <th>Produto</th>
+                    <th class="numero">Qtd</th>
+                    <th class="numero">Valor</th>
+                </tr>
+                </thead>
+                <tbody id="lista-ranking"></tbody>
+            </table>
+            <p id="ranking-vazio" class="em-breve" hidden>Nenhum produto vendido no período.</p>
+        </section>
+    </div>
+</main>
+
+<div id="aviso" class="aviso" hidden></div>
+
+<script src="js/comum.js"></script>
+<script src="js/relatorios.js"></script>
+</body>
+</html>

@@ -504,6 +504,61 @@ dialog.dialogo-largo.dialogo-extra-largo {
     width: 760px;
 }
 
+/* ===== Relatórios ===== */
+.relatorios {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.filtros-periodo {
+    grid-template-columns: 1fr 1fr 1fr auto;
+    margin-bottom: 10px;
+}
+
+.atalhos {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+/* 4 cartões lado a lado (2 x 2 no celular, ver o @media lá embaixo) */
+.resumo-cartoes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.cartao-numero {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cartao-numero strong {
+    font-size: 1.7rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.relatorios-colunas {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.coluna-barra {
+    width: 35%;
+}
+
+/* a barra do gráfico: a largura vem do JavaScript (style.width = "73%") */
+.barra {
+    height: 14px;
+    min-width: 2px;
+    background: var(--principal);
+    border-radius: 4px;
+}
+
 /* janela mais larga para os detalhes da venda */
 dialog.dialogo-largo {
     width: 600px;
@@ -528,6 +583,12 @@ dialog.dialogo-largo {
     }
     .filtros {
         grid-template-columns: 1fr 1fr;
+    }
+    .resumo-cartoes {
+        grid-template-columns: 1fr 1fr;
+    }
+    .relatorios-colunas {
+        grid-template-columns: 1fr;
     }
     /* tabela larga demais: rola para o lado dentro do cartão, sem estourar a página */
     .cartao {

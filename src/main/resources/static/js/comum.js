@@ -31,6 +31,24 @@ function dataHora(texto) {
     return new Date(texto).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 }
 
+// "2026-12-02" (uma data SEM hora, como a API manda) -> "02/12/2026".
+// cuidado: new Date("2026-12-02") entende "meia-noite em LONDRES (UTC)"; no Brasil (UTC-3)
+// isso vira 01/12 às 21h e a data apareceria UM DIA ANTES. Por isso só reorganizamos o texto.
+function dataCurta(texto) {
+    const [ano, mes, dia] = texto.split("-");
+    return `${dia}/${mes}/${ano}`;
+}
+
+// a data de hoje (com um deslocamento em dias) no formato "AAAA-MM-DD", no fuso do COMPUTADOR.
+// não use new Date().toISOString(): ela usa UTC, e depois das 21h no Brasil já devolve o dia seguinte!
+function dataIso(deslocamentoDias = 0) {
+    const data = new Date();
+    data.setDate(data.getDate() + deslocamentoDias);
+    const mes = String(data.getMonth() + 1).padStart(2, "0");   // getMonth() começa em 0 (janeiro = 0)
+    const dia = String(data.getDate()).padStart(2, "0");
+    return `${data.getFullYear()}-${mes}-${dia}`;
+}
+
 // troca < > & " ' por códigos seguros antes de colocar texto dentro de innerHTML.
 // sem isso, um nome como "<b>Ana</b>" viraria HTML de verdade na tela
 function escapar(texto) {

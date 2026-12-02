@@ -10,10 +10,21 @@ spring:
 
   jpa:
     hibernate:
-      # cria e atualiza as tabelas sozinho, a partir das classes
-      ddl-auto: update
+      # quem cria e altera as tabelas agora é o Flyway (src/main/resources/db/migration).
+      # o Hibernate só CONFERE se as tabelas batem com as classes Java;
+      # se não baterem, a API nem sobe (melhor descobrir na hora do que em produção)
+      ddl-auto: validate
     # mostra no console os comandos SQL que o Hibernate gera
     show-sql: true
+    properties:
+      # enums como texto comum (VARCHAR), e não o tipo ENUM exclusivo do H2
+      hibernate.type.prefer_native_enum_types: false
+
+  flyway:
+    # o banco que já existia antes do Flyway: considera o V1 como "já aplicado"
+    # e roda só do V2 em diante. Banco vazio (ex.: o dos testes) roda tudo desde o V1.
+    baseline-on-migrate: true
+    baseline-version: 1
 
   # paginação: mesmo que alguém peça ?size=100000, cada página traz no máximo 100 itens
   data:

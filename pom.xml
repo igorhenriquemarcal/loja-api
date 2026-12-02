@@ -46,6 +46,12 @@
 			<artifactId>spring-boot-starter-data-jpa</artifactId>
 		</dependency>
 
+		<!-- Flyway: as mudanças no banco viram arquivos numerados (V1, V2...) em db/migration -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
+		</dependency>
+
 		<!-- @DataJpaTest: testa as consultas num banco H2 em memória, só durante o teste -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

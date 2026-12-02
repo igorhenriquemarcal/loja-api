@@ -58,9 +58,8 @@ public class Venda {
     private Caixa caixa;
 
     // desconto em R$ sobre a venda inteira (o percentual vira reais na hora de aplicar).
-    // vendas antigas, gravadas antes desta coluna existir, ficam com null no banco:
-    // por isso o getDesconto() trata null como zero
-    @Column(precision = 10, scale = 2)
+    // nunca é null: começa em zero aqui no Java, e o banco recusa null (migração V3)
+    @Column(precision = 10, scale = 2, nullable = false)
     private BigDecimal desconto = BigDecimal.ZERO;
 
     // construtor vazio exigido pelo JPA
@@ -282,7 +281,7 @@ public class Venda {
     }
 
     public BigDecimal getDesconto() {
-        return desconto == null ? BigDecimal.ZERO : desconto;
+        return desconto;
     }
 
     // soma de todos os pagamentos

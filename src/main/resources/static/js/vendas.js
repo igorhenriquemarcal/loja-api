@@ -99,15 +99,11 @@ function mostrarLista(pagina) {
 
     el("vendas-vazio").hidden = pagina.totalElementos > 0;
 
-    // paginação
+    // paginação (o ajudante está no comum.js, a tela de estoque usa o mesmo)
     consulta.pagina = pagina.pagina;
     consulta.ultima = pagina.ultima;
-    el("btn-anterior").disabled = pagina.pagina === 0;
-    el("btn-proxima").disabled = pagina.ultima;
-    const totalPaginas = Math.max(pagina.totalPaginas, 1);
-    const plural = pagina.totalElementos === 1 ? "venda" : "vendas";
-    el("info-pagina").textContent =
-        `Página ${pagina.pagina + 1} de ${totalPaginas} · ${pagina.totalElementos} ${plural}`;
+    atualizarPaginacao(pagina, { anterior: "btn-anterior", proxima: "btn-proxima", info: "info-pagina" },
+        ["venda", "vendas"]);
 }
 
 // filtrar sempre volta para a primeira página

@@ -64,6 +64,19 @@ async function api(metodo, caminho, corpo) {
     return dados;
 }
 
+// atualiza a barra de paginação a partir da PaginaResponse da API.
+// ids = { anterior, proxima, info }: os ids dos dois botões e do texto "Página 1 de 3"
+// nomes = ["venda", "vendas"]: singular e plural para o texto do total
+function atualizarPaginacao(pagina, ids, nomes) {
+    el(ids.anterior).disabled = pagina.pagina === 0;
+    el(ids.proxima).disabled = pagina.ultima;
+
+    const totalPaginas = Math.max(pagina.totalPaginas, 1);   // página vazia ainda mostra "1 de 1"
+    const nome = pagina.totalElementos === 1 ? nomes[0] : nomes[1];
+    el(ids.info).textContent =
+        `Página ${pagina.pagina + 1} de ${totalPaginas} · ${pagina.totalElementos} ${nome}`;
+}
+
 // mostra um aviso no rodapé por alguns segundos (a página precisa ter <div id="aviso">)
 let temporizadorAviso;
 function avisar(texto, ehErro = false) {

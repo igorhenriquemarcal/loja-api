@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estoque · PDV Loja</title>
+    <link rel="stylesheet" href="css/pdv.css">
+</head>
+<body>
+
+<header class="topo">
+    <h1>PDV Loja</h1>
+    <nav class="menu">
+        <a href="index.html">PDV</a>
+        <a href="vendas.html">Vendas</a>
+        <a href="estoque.html" class="ativo">Estoque</a>
+    </nav>
+</header>
+
+<main>
+    <section class="cartao">
+        <h2>Estoque</h2>
+
+        <form id="form-busca" class="filtros filtros-estoque">
+            <label>
+                Produto
+                <input type="search" name="nome" placeholder="Buscar pelo nome" autocomplete="off">
+            </label>
+            <label>
+                Ordenar por
+                <select name="ordem">
+                    <option value="codigo">Código</option>
+                    <option value="nome">Nome</option>
+                    <option value="estoque,asc">Menor estoque primeiro</option>
+                    <option value="estoque,desc">Maior estoque primeiro</option>
+                </select>
+            </label>
+            <div class="filtros-botoes">
+                <button type="submit" class="botao botao-principal botao-auto">Buscar</button>
+                <button type="button" id="btn-limpar" class="botao">Limpar</button>
+            </div>
+        </form>
+
+        <table class="tabela-itens">
+            <thead>
+            <tr>
+                <th class="numero">Cód.</th>
+                <th>Produto</th>
+                <th>Código de barras</th>
+                <th class="numero">Preço</th>
+                <th class="numero">Estoque</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody id="lista-produtos"></tbody>
+        </table>
+        <p id="produtos-vazio" class="em-breve" hidden>Nenhum produto encontrado.</p>
+
+        <div class="paginacao">
+            <button id="btn-anterior" class="botao" disabled>← Anterior</button>
+            <span id="info-pagina" class="texto-fraco"></span>
+            <button id="btn-proxima" class="botao" disabled>Próxima →</button>
+        </div>
+    </section>
+</main>
+
+<!-- ===== JANELA: entrada ou ajuste (a mesma janela serve para os dois) ===== -->
+<dialog id="dialogo-movimento">
+    <form id="form-movimento">
+        <h2 id="titulo-movimento"></h2>
+        <p id="explicacao-movimento" class="texto-fraco"></p>
+        <label>
+            <span id="rotulo-quantidade">Quantidade</span>
+            <input type="number" name="quantidade" min="0" step="1" required>
+        </label>
+        <label>
+            Motivo
+            <input type="text" name="motivo" maxlength="120" required>
+        </label>
+        <div class="acoes">
+            <button type="button" id="btn-cancelar-movimento" class="botao">Voltar</button>
+            <button type="submit" class="botao botao-principal botao-auto">Confirmar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- ===== JANELA: histórico (o "caderno do estoque") de um produto ===== -->
+<dialog id="dialogo-historico" class="dialogo-largo dialogo-extra-largo">
+    <h2 id="titulo-historico"></h2>
+    <table class="tabela-itens">
+        <thead>
+        <tr>
+            <th>Data/hora</th>
+            <th>Tipo</th>
+            <th class="numero">Qtd</th>
+            <th class="numero">Antes → depois</th>
+            <th>Motivo</th>
+        </tr>
+        </thead>
+        <tbody id="lista-historico"></tbody>
+    </table>
+    <p id="historico-vazio" class="em-breve" hidden>Nenhuma movimentação ainda.</p>
+
+    <div class="paginacao">
+        <button id="btn-historico-anterior" class="botao" disabled>← Anterior</button>
+        <span id="info-historico" class="texto-fraco"></span>
+        <button id="btn-historico-proxima" class="botao" disabled>Próxima →</button>
+    </div>
+    <div class="acoes">
+        <button id="btn-fechar-historico" class="botao">Fechar</button>
+    </div>
+</dialog>
+
+<div id="aviso" class="aviso" hidden></div>
+
+<script src="js/comum.js"></script>
+<script src="js/estoque.js"></script>
+</body>
+</html>

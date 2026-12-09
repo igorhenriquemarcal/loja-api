@@ -52,6 +52,19 @@
 			<artifactId>spring-boot-starter-flyway</artifactId>
 		</dependency>
 
+		<!-- o Flyway precisa deste módulo para conversar com o PostgreSQL -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+
+		<!-- o "driver": o tradutor entre o Java (JDBC) e o PostgreSQL. runtime = só para rodar, não para compilar -->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
 		<!-- @DataJpaTest: testa as consultas num banco H2 em memória, só durante o teste -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -59,10 +72,11 @@
 			<scope>test</scope>
 		</dependency>
 
+		<!-- H2 agora é só dos TESTES: um banco em memória que nasce e morre a cada teste -->
 		<dependency>
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>
-			<scope>runtime</scope>
+			<scope>test</scope>
 		</dependency>
 
 		<dependency>

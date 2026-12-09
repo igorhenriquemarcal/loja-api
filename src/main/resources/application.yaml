@@ -2,11 +2,14 @@ spring:
   application:
     name: loja-api
 
-  # banco H2 salvo em arquivo, na pasta "data" do projeto
+  # banco PostgreSQL rodando no próprio computador (porta padrão 5432), banco "lojadb"
   datasource:
-    url: jdbc:h2:file:./data/lojadb
-    username: sa
-    password: ""
+    url: jdbc:postgresql://localhost:5432/lojadb
+    username: loja_app
+    # a senha NÃO fica escrita aqui (este arquivo vai para o GitHub!).
+    # ${LOJA_DB_SENHA} = "leia da variável de ambiente LOJA_DB_SENHA do Windows".
+    # o ":" no fim = valor padrão vazio, para os testes (que usam H2) não exigirem a variável
+    password: ${LOJA_DB_SENHA:}
 
   jpa:
     hibernate:
@@ -17,14 +20,11 @@ spring:
     # mostra no console os comandos SQL que o Hibernate gera
     show-sql: true
     properties:
-      # enums como texto comum (VARCHAR), e não o tipo ENUM exclusivo do H2
+      # enums como texto comum (VARCHAR) com CHECK, e não tipos ENUM próprios de um banco
       hibernate.type.prefer_native_enum_types: false
 
-  flyway:
-    # o banco que já existia antes do Flyway: considera o V1 como "já aplicado"
-    # e roda só do V2 em diante. Banco vazio (ex.: o dos testes) roda tudo desde o V1.
-    baseline-on-migrate: true
-    baseline-version: 1
+  # o Flyway roda sozinho ao ligar a API: num banco vazio aplica V1, V2, V3...;
+  # num banco que já tem algumas, aplica só as que faltam
 
   # paginação: mesmo que alguém peça ?size=100000, cada página traz no máximo 100 itens
   data:

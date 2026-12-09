@@ -1,0 +1,186 @@
+package br.com.igor.loja_api.seguranca;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import jakarta.servlet.http.Cookie;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import br.com.igor.loja_api.modelo.Perfil;
+import br.com.igor.loja_api.modelo.Usuario;
+import br.com.igor.loja_api.repositorio.UsuarioRepository;
+
+// testa o "segurança na porta" de verdade: a aplicação inteira sobe (com H2 em memória)
+// e o MockMvc faz pedidos como se fosse um navegador, mas sem servidor e sem rede
+@SpringBootTest
+@AutoConfigureMockMvc
+@AutoConfigureTestDatabase
+class SegurancaTest {
+
+    private static final String SENHA_DA_ANA = "senha-da-ana";
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    // uma operadora de teste (o banco em memória é o mesmo para todos os testes desta classe)
+    @BeforeEach
+    void criarOperadora() {
+        if (usuarioRepository.findByLogin("ana").isEmpty()) {
+            usuarioRepository.save(new Usuario("ana", "Ana", passwordEncoder.encode(SENHA_DA_ANA), Perfil.OPERADOR));
+        }
+    }
+
+    // faz o que o NAVEGADOR faz: abre uma página, recebe o cookie XSRF-TOKEN...
+    private Cookie pegarCookieCsrf() throws Exception {
+        Cookie cookie = mvc.perform(get("/login.html")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+        assertNotNull(cookie, "o servidor deveria mandar o cookie XSRF-TOKEN");
+        return cookie;
+    }
+
+    // ...e devolve o valor dele no cabeçalho X-XSRF-TOKEN, como o api() do comum.js
+    private RequestPostProcessor comTokenCsrf() throws Exception {
+        Cookie cookie = pegarCookieCsrf();
+        return pedido -> {
+            pedido.setCookies(cookie);
+            pedido.addHeader("X-XSRF-TOKEN", cookie.getValue());
+            return pedido;
+        };
+    }
+
+    // ---------------------------------------------------------------------
+    // sem login
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("sem login, a API responde 401 em JSON")
+    void apiSemLogin() throws Exception {
+        mvc.perform(get("/produtos").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.erro").value("Faça login para continuar."));
+    }
+
+    @Test
+    @DisplayName("sem login, abrir uma página manda para a tela de login")
+    void paginaSemLogin() throws Exception {
+        mvc.perform(get("/vendas.html").accept(MediaType.TEXT_HTML))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login.html"));
+    }
+
+    @Test
+    @DisplayName("a tela de login abre sem login (senão ninguém entraria)")
+    void telaDeLoginLiberada() throws Exception {
+        mvc.perform(get("/login.html")).andExpect(status().isOk());
+    }
+
+    // ---------------------------------------------------------------------
+    // login pela tela (formulário)
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("login com senha certa: 204")
+    void loginCerto() throws Exception {
+        mvc.perform(post("/login").param("username", "ana").param("password", SENHA_DA_ANA)
+                        .with(comTokenCsrf()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("login com senha errada: 401 com mensagem")
+    void loginErrado() throws Exception {
+        mvc.perform(post("/login").param("username", "ana").param("password", "chute")
+                        .with(comTokenCsrf()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.erro").value("Usuário ou senha inválidos."));
+    }
+
+    // ---------------------------------------------------------------------
+    // CSRF
+    // ---------------------------------------------------------------------
+
+    @Test
+    @WithMockUser   // finge que alguém está logado (sem precisar de senha)
+    @DisplayName("logado, mas SEM o token CSRF: pedido que muda dados é recusado (403)")
+    void semTokenCsrf() throws Exception {
+        mvc.perform(post("/caixas").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("logado e COM o token CSRF: passa pela segurança (aqui cai na validação: 400)")
+    void comTokenCsrfPassa() throws Exception {
+        mvc.perform(post("/caixas").contentType(MediaType.APPLICATION_JSON).content("{}")
+                        .with(comTokenCsrf()))
+                .andExpect(status().isBadRequest());   // 400 = chegou no controller; não foi barrado
+    }
+
+    // ---------------------------------------------------------------------
+    // HTTP Basic (curl, requisicoes.http)
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("HTTP Basic: usuário e senha no cabeçalho também entram")
+    void httpBasicFunciona() throws Exception {
+        mvc.perform(get("/produtos").with(httpBasic("ana", SENHA_DA_ANA)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("GET /usuarios/eu mostra quem está logado, sem o hash da senha")
+    void quemSouEu() throws Exception {
+        mvc.perform(get("/usuarios/eu").with(httpBasic("ana", SENHA_DA_ANA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.login").value("ana"))
+                .andExpect(jsonPath("$.perfil").value("OPERADOR"))
+                .andExpect(jsonPath("$.senhaHash").doesNotExist());
+    }
+
+    // ---------------------------------------------------------------------
+    // senhas e gerente inicial
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("a senha fica guardada como hash BCrypt, nunca como foi digitada")
+    void senhaCriptografada() {
+        Usuario ana = usuarioRepository.findByLogin("ana").orElseThrow();
+
+        assertNotEquals(SENHA_DA_ANA, ana.getSenhaHash());
+        assertTrue(ana.getSenhaHash().startsWith("$2"));   // todo hash BCrypt começa assim
+        assertTrue(passwordEncoder.matches(SENHA_DA_ANA, ana.getSenhaHash()));
+    }
+
+    @Test
+    @DisplayName("na primeira vez que a API liga (banco sem usuários), o gerente é criado sozinho")
+    void gerenteInicialCriado() {
+        Usuario gerente = usuarioRepository.findByLogin("gerente").orElseThrow();
+
+        assertEquals(Perfil.GERENTE, gerente.getPerfil());
+    }
+}

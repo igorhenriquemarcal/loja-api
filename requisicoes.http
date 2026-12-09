@@ -4,6 +4,12 @@
 ### ao lado de cada requisição, DE CIMA PARA BAIXO.
 ### Os ids (caixa, venda, item, pagamento) são guardados sozinhos pelos
 ### trechos "> {% ... %}" e reaproveitados nas próximas chamadas.
+###
+### LOGIN: toda requisição manda "Authorization: Basic {{usuario}} {{senha}}".
+### Os valores vêm do arquivo http-client.private.env.json (na raiz do projeto),
+### que NÃO vai para o GitHub (.gitignore). Crie-o assim:
+###   { "dev": { "usuario": "gerente", "senha": "a-senha-do-gerente" } }
+### e escolha o ambiente "dev" no seletor do IntelliJ antes de clicar no ▶.
 ### =====================================================================
 
 @base = http://localhost:8080
@@ -15,13 +21,16 @@
 
 ### 1.1 Listar produtos
 GET {{base}}/produtos
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 1.2 Buscar por nome
 GET {{base}}/produtos?nome=arr
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 1.3 Dar um código de barras ao Arroz (PUT troca nome, preço e código de barras)
 # o estoque NÃO muda pelo PUT: use o bloco 6 (entradas e ajustes, que ficam no histórico)
 PUT {{base}}/produtos/3
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -32,9 +41,11 @@ Content-Type: application/json
 
 ### 1.4 "Bipar" o Arroz pelo código de barras
 GET {{base}}/produtos/barras/7891234567895
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 1.5 ERRO esperado (400): preço com 3 casas decimais
 POST {{base}}/produtos
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -53,6 +64,7 @@ Content-Type: application/json
 
 ### 2.1 Abrir o caixa 1 com R$ 100,00 de troco
 POST {{base}}/caixas
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -65,6 +77,7 @@ Content-Type: application/json
 
 ### 2.2 ERRO esperado (400): abrir o caixa 1 de novo
 POST {{base}}/caixas
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -75,6 +88,7 @@ Content-Type: application/json
 
 ### 2.3 Suprimento de R$ 50,00
 POST {{base}}/caixas/{{caixaId}}/suprimentos
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -84,6 +98,7 @@ Content-Type: application/json
 
 ### 2.4 Ver o caixa (dinheiroEmGaveta deve ser 150.00)
 GET {{base}}/caixas/{{caixaId}}
+Authorization: Basic {{usuario}} {{senha}}
 
 
 ### ---------------------------------------------------------------------
@@ -92,6 +107,7 @@ GET {{base}}/caixas/{{caixaId}}
 
 ### 3.1 Abrir venda no caixa
 POST {{base}}/vendas
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -102,6 +118,7 @@ Content-Type: application/json
 
 ### 3.2 Bipar 2 Arroz (pelo código de barras)
 POST {{base}}/vendas/{{vendaId}}/itens
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -111,6 +128,7 @@ Content-Type: application/json
 
 ### 3.3 Mais 1 Arroz (deve SOMAR no mesmo item: 3 x 30 = 90)
 POST {{base}}/vendas/{{vendaId}}/itens
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -120,6 +138,7 @@ Content-Type: application/json
 
 ### 3.4 1 Camiseta pelo código interno (total 170)
 POST {{base}}/vendas/{{vendaId}}/itens
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -131,9 +150,11 @@ Content-Type: application/json
 
 ### 3.5 O cliente desistiu da camiseta (total volta a 90)
 DELETE {{base}}/vendas/{{vendaId}}/itens/{{itemCamiseta}}
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 3.6 ERRO esperado (409): 9 Fones, mas só tem 8 no estoque
 POST {{base}}/vendas/{{vendaId}}/itens
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -143,9 +164,11 @@ Content-Type: application/json
 
 ### 3.7 ERRO esperado (400): finalizar sem pagar
 POST {{base}}/vendas/{{vendaId}}/finalizar
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 3.8 Pagar R$ 50,00 no PIX (falta 40)
 POST {{base}}/vendas/{{vendaId}}/pagamentos
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -155,6 +178,7 @@ Content-Type: application/json
 
 ### 3.9 ERRO esperado (400): cartão acima do que falta (só dinheiro gera troco)
 POST {{base}}/vendas/{{vendaId}}/pagamentos
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -164,6 +188,7 @@ Content-Type: application/json
 
 ### 3.10 Pagar R$ 50,00 em dinheiro (troco de 10)
 POST {{base}}/vendas/{{vendaId}}/pagamentos
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -173,12 +198,15 @@ Content-Type: application/json
 
 ### 3.11 Finalizar (status FINALIZADA, estoque do arroz cai de 50 para 47)
 POST {{base}}/vendas/{{vendaId}}/finalizar
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 3.12 Conferir o estoque do arroz
 GET {{base}}/produtos/3
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 3.13 Ver o caixa (gaveta: 100 + 50 suprimento + 40 da venda = 190.00)
 GET {{base}}/caixas/{{caixaId}}
+Authorization: Basic {{usuario}} {{senha}}
 
 
 ### ---------------------------------------------------------------------
@@ -187,6 +215,7 @@ GET {{base}}/caixas/{{caixaId}}
 
 ### 4.1 ERRO esperado (400): sangria maior que a gaveta
 POST {{base}}/caixas/{{caixaId}}/sangrias
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -196,6 +225,7 @@ Content-Type: application/json
 
 ### 4.2 Sangria de R$ 170,00 (sobram 20 na gaveta)
 POST {{base}}/caixas/{{caixaId}}/sangrias
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -205,9 +235,11 @@ Content-Type: application/json
 
 ### 4.3 ERRO esperado (400): cancelar a venda exigiria devolver 40 em dinheiro, mas só há 20
 POST {{base}}/vendas/{{vendaId}}/cancelar
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 4.4 Suprimento de R$ 20,00 para conseguir devolver
 POST {{base}}/caixas/{{caixaId}}/suprimentos
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -217,9 +249,11 @@ Content-Type: application/json
 
 ### 4.5 Agora o cancelamento funciona (arroz volta para 50)
 POST {{base}}/vendas/{{vendaId}}/cancelar
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 4.6 Conferir o estoque do arroz
 GET {{base}}/produtos/3
+Authorization: Basic {{usuario}} {{senha}}
 
 
 ### ---------------------------------------------------------------------
@@ -228,6 +262,7 @@ GET {{base}}/produtos/3
 
 ### 5.1 Abrir uma venda e deixá-la ABERTA
 POST {{base}}/vendas
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -238,6 +273,7 @@ Content-Type: application/json
 
 ### 5.2 ERRO esperado (400): fechar caixa com venda aberta
 POST {{base}}/caixas/{{caixaId}}/fechar
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -246,6 +282,7 @@ Content-Type: application/json
 
 ### 5.3 Na venda aberta: 1 Arroz (R$ 30,00)
 POST {{base}}/vendas/{{vendaAberta}}/itens
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -255,6 +292,7 @@ Content-Type: application/json
 
 ### 5.4 Cliente paga com uma nota de R$ 50,00 (troco 20)
 POST {{base}}/vendas/{{vendaAberta}}/pagamentos
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -264,12 +302,15 @@ Content-Type: application/json
 
 ### 5.5 Finalizar
 POST {{base}}/vendas/{{vendaAberta}}/finalizar
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 5.6 Resumo PARCIAL do caixa (1 venda de 30 em dinheiro, 1 cancelada, gaveta esperada 30.00)
 GET {{base}}/caixas/{{caixaId}}/resumo
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 5.7 Fechar o caixa: o operador contou R$ 25,00 (faltaram 5 -> diferenca -5.00)
 POST {{base}}/caixas/{{caixaId}}/fechar
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -278,9 +319,11 @@ Content-Type: application/json
 
 ### 5.8 Resumo FINAL (status FECHADO, valorContado 25.00, diferenca -5.00)
 GET {{base}}/caixas/{{caixaId}}/resumo
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 5.9 ERRO esperado (400): vender num caixa fechado
 POST {{base}}/vendas
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -294,6 +337,7 @@ Content-Type: application/json
 
 ### 6.1 Entrada: chegaram 10 pacotes de arroz do fornecedor
 POST {{base}}/produtos/3/estoque/entradas
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -304,6 +348,7 @@ Content-Type: application/json
 ### 6.2 Ajuste (inventário): contaram a prateleira e informam quanto TEM
 # o sistema calcula a diferença sozinho (ex.: tinha 57, contaram 55 -> -2)
 POST {{base}}/produtos/3/estoque/ajustes
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -313,6 +358,7 @@ Content-Type: application/json
 
 ### 6.3 ERRO esperado (400): ajustar para o mesmo valor que já está
 POST {{base}}/produtos/3/estoque/ajustes
+Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
@@ -323,9 +369,11 @@ Content-Type: application/json
 ### 6.4 Histórico do arroz (do mais novo para o mais antigo)
 # vendas finalizadas e canceladas também aparecem aqui (tipos VENDA e ESTORNO_VENDA)
 GET {{base}}/produtos/3/estoque/movimentacoes
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 6.5 ERRO esperado (400): produto com histórico não pode ser apagado
 DELETE {{base}}/produtos/3
+Authorization: Basic {{usuario}} {{senha}}
 
 
 ### ---------------------------------------------------------------------
@@ -334,18 +382,23 @@ DELETE {{base}}/produtos/3
 
 ### 7.1 Vendas por dia num período (só vendas FINALIZADAS)
 GET {{base}}/relatorios/vendas-por-dia?inicio=2026-11-01&fim=2026-12-31
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 7.2 Vendas de hoje (sem datas = hoje)
 GET {{base}}/relatorios/vendas-por-dia
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 7.3 Os 5 produtos mais vendidos no período
 GET {{base}}/relatorios/produtos-mais-vendidos?inicio=2026-11-01&fim=2026-12-31&limite=5
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 7.4 ERRO esperado (400): data final antes da inicial
 GET {{base}}/relatorios/vendas-por-dia?inicio=2026-12-10&fim=2026-12-01
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 7.5 ERRO esperado (400): data em formato errado
 GET {{base}}/relatorios/vendas-por-dia?inicio=01/12/2026
+Authorization: Basic {{usuario}} {{senha}}
 
 
 ### ---------------------------------------------------------------------
@@ -355,24 +408,32 @@ GET {{base}}/relatorios/vendas-por-dia?inicio=01/12/2026
 
 ### 8.1 Produtos: primeira página (20 por página, por código)
 GET {{base}}/produtos
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 8.2 Produtos de 2 em 2, segunda página
 GET {{base}}/produtos?size=2&page=1
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 8.3 Produtos do mais caro para o mais barato
 GET {{base}}/produtos?sort=preco,desc
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 8.4 Vendas mais recentes (todas)
 GET {{base}}/vendas
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 8.5 Vendas finalizadas de um caixa num dia
 GET {{base}}/vendas?caixaId=1&status=FINALIZADA&inicio=2026-11-30&fim=2026-11-30
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 8.6 Histórico do estoque do arroz, de 5 em 5
 GET {{base}}/produtos/3/estoque/movimentacoes?size=5
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 8.7 ERRO esperado (400): ordenar por campo que não existe
 GET {{base}}/produtos?sort=xyz
+Authorization: Basic {{usuario}} {{senha}}
 
 ### 8.8 ERRO esperado (400): status que não existe
 GET {{base}}/vendas?status=PAGA
+Authorization: Basic {{usuario}} {{senha}}

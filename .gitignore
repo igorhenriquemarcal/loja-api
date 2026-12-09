@@ -34,3 +34,6 @@ build/
 
 ### Banco H2 local ###
 data/
+
+### Senhas do IntelliJ HTTP Client (requisicoes.http) ###
+http-client.private.env.json

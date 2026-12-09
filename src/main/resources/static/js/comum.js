@@ -57,16 +57,33 @@ function escapar(texto) {
     return div.innerHTML;
 }
 
+// lê um cookie pelo nome (ex.: o token CSRF que o servidor manda no cookie XSRF-TOKEN)
+function lerCookie(nome) {
+    const par = document.cookie.split("; ").find(c => c.startsWith(nome + "="));
+    return par ? decodeURIComponent(par.split("=")[1]) : null;
+}
+
 // conversa com a API. Se a resposta for erro (400, 404, 409...),
 // lança um Error com a mensagem que o TratadorDeErros mandou.
 async function api(metodo, caminho, corpo) {
-    const opcoes = { method: metodo, headers: {} };
+    const opcoes = { method: metodo, headers: { "Accept": "application/json" } };
     if (corpo !== undefined) {
         opcoes.headers["Content-Type"] = "application/json";
         opcoes.body = JSON.stringify(corpo);   // objeto JS -> texto JSON
     }
+    // pedido que MUDA algo (POST, PUT, DELETE) leva o token anti-CSRF no cabeçalho.
+    // um site malicioso não consegue ler o nosso cookie, então não tem como mandar este cabeçalho
+    if (metodo !== "GET") {
+        opcoes.headers["X-XSRF-TOKEN"] = lerCookie("XSRF-TOKEN") ?? "";
+    }
 
     const resposta = await fetch(caminho, opcoes);
+
+    // 401 = não está logado (ou a sessão expirou): volta para a tela de login
+    if (resposta.status === 401) {
+        location.href = "/login.html";
+        throw new Error("Faça login para continuar.");
+    }
 
     // 204 (sem conteúdo) não tem corpo para ler
     const dados = resposta.status === 204 ? null : await resposta.json().catch(() => null);
@@ -105,3 +122,42 @@ function avisar(texto, ehErro = false) {
     clearTimeout(temporizadorAviso);
     temporizadorAviso = setTimeout(() => (aviso.hidden = true), ehErro ? 6000 : 3000);
 }
+
+// ---------------------------------------------------------------------
+// Quem está logado (aparece no topo de todas as páginas, com o botão Sair)
+// ---------------------------------------------------------------------
+
+const NOMES_PERFIS = { OPERADOR: "Operador", GERENTE: "Gerente" };
+
+// fica guardado para as páginas consultarem (ex.: no próximo passo, esconder botões de gerente)
+let usuarioLogado = null;
+
+async function montarUsuarioNoTopo() {
+    try {
+        usuarioLogado = await api("GET", "/usuarios/eu");
+    } catch (erro) {
+        return;   // sem login, o api() já mandou para a tela de login
+    }
+
+    const caixa = document.createElement("div");
+    caixa.className = "usuario-topo";
+
+    const nome = document.createElement("span");
+    nome.textContent = `${usuarioLogado.nome} · ${NOMES_PERFIS[usuarioLogado.perfil]}`;
+
+    const sair = document.createElement("button");
+    sair.className = "botao botao-pequeno";
+    sair.textContent = "Sair";
+    sair.addEventListener("click", async () => {
+        try {
+            await api("POST", "/logout");
+        } finally {
+            location.href = "/login.html?saiu";
+        }
+    });
+
+    caixa.append(nome, sair);
+    document.querySelector(".topo").appendChild(caixa);
+}
+
+montarUsuarioNoTopo();

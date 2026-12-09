@@ -75,6 +75,16 @@ h1, h2 {
     font-weight: 600;
 }
 
+/* quem está logado + Sair, no canto direito do topo */
+.usuario-topo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;   /* empurra para a direita */
+    color: #cfd6dd;
+    white-space: nowrap;
+}
+
 /* botões do caixa no topo, lado a lado */
 .acoes-caixa {
     display: flex;

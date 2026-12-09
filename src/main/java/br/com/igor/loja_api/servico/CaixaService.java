@@ -34,14 +34,15 @@ public class CaixaService {
         this.vendaRepository = vendaRepository;
     }
 
-    // começa um turno: um caixa físico só pode ter UM turno aberto por vez
+    // começa um turno: um caixa físico só pode ter UM turno aberto por vez.
+    // operador = o nome de quem está logado (o controller descobre e passa para cá)
     @Transactional
-    public CaixaResponse abrir(AbrirCaixaRequest dados) {
+    public CaixaResponse abrir(AbrirCaixaRequest dados, String operador) {
         if (caixaRepository.existsByNumeroAndStatus(dados.numero(), StatusCaixa.ABERTO)) {
             throw new IllegalArgumentException("O caixa " + dados.numero() + " já está aberto. Feche antes de abrir de novo.");
         }
 
-        Caixa caixa = new Caixa(dados.numero(), dados.operador().trim(), dados.valorAbertura());
+        Caixa caixa = new Caixa(dados.numero(), operador, dados.valorAbertura());
         caixa = caixaRepository.save(caixa);
         return CaixaResponse.de(caixa, BigDecimal.ZERO);   // turno novinho: nenhuma venda ainda
     }

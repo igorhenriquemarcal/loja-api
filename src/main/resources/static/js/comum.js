@@ -158,6 +158,21 @@ async function montarUsuarioNoTopo() {
 
     caixa.append(nome, sair);
     document.querySelector(".topo").appendChild(caixa);
+
+    // marca a página com o cargo: o CSS mostra os elementos ".so-gerente" só com "perfil-GERENTE".
+    // ATENÇÃO: isto só AJUDA o usuário (esconde o que ele não pode usar).
+    // quem PROTEGE de verdade é a API, que recusa com 403 mesmo se alguém mostrar o botão na marra
+    document.body.classList.add(`perfil-${usuarioLogado.perfil}`);
+
+    // onde a página quiser mostrar o nome de quem está logado (ex.: "Operador: Ana" no abrir caixa)
+    for (const lugar of document.querySelectorAll(".nome-usuario")) {
+        lugar.textContent = usuarioLogado.nome;
+    }
+
+    // o servidor manda para "/?semPermissao" quando alguém abre uma página que não pode
+    if (new URLSearchParams(location.search).has("semPermissao")) {
+        avisar("Essa página é só para gerentes.", true);
+    }
 }
 
 montarUsuarioNoTopo();

@@ -5,6 +5,7 @@ import java.util.List;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +18,7 @@ import br.com.igor.loja_api.dto.CaixaResponse;
 import br.com.igor.loja_api.dto.FecharCaixaRequest;
 import br.com.igor.loja_api.dto.MovimentacaoRequest;
 import br.com.igor.loja_api.dto.ResumoCaixaResponse;
+import br.com.igor.loja_api.seguranca.UsuarioAtual;
 import br.com.igor.loja_api.servico.CaixaService;
 
 @RestController
@@ -24,15 +26,20 @@ import br.com.igor.loja_api.servico.CaixaService;
 public class CaixaController {
 
     private final CaixaService caixaService;
+    private final UsuarioAtual usuarioAtual;
 
-    public CaixaController(CaixaService caixaService) {
+    public CaixaController(CaixaService caixaService, UsuarioAtual usuarioAtual) {
         this.caixaService = caixaService;
+        this.usuarioAtual = usuarioAtual;
     }
 
-    // POST /caixas  -> abre um turno  { "numero": 1, "operador": "Ana", "valorAbertura": 100.00 }
+    // POST /caixas  -> abre um turno  { "numero": 1, "valorAbertura": 100.00 }
+    // o operador é quem está logado
     @PostMapping
-    public ResponseEntity<CaixaResponse> abrir(@Valid @RequestBody AbrirCaixaRequest dados) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(caixaService.abrir(dados));   // 201
+    public ResponseEntity<CaixaResponse> abrir(@Valid @RequestBody AbrirCaixaRequest dados,
+                                               Authentication autenticacao) {
+        CaixaResponse caixa = caixaService.abrir(dados, usuarioAtual.nome(autenticacao));
+        return ResponseEntity.status(HttpStatus.CREATED).body(caixa);   // 201
     }
 
     // GET /caixas/abertos  -> lista os turnos abertos agora

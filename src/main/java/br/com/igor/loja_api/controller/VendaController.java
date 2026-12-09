@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import br.com.igor.loja_api.dto.DescontoRequest;
 import br.com.igor.loja_api.dto.PaginaResponse;
 import br.com.igor.loja_api.dto.VendaResumoResponse;
 import br.com.igor.loja_api.modelo.StatusVenda;
+import br.com.igor.loja_api.seguranca.UsuarioAtual;
 import br.com.igor.loja_api.dto.ItemVendaRequest;
 import br.com.igor.loja_api.dto.PagamentoRequest;
 import br.com.igor.loja_api.dto.VendaResponse;
@@ -106,9 +108,10 @@ public class VendaController {
 
     // POST /vendas/1/cancelar  -> desistência (aberta) ou estorno (finalizada, devolve o estoque)
     // não é DELETE: a venda continua existindo no histórico, só muda para CANCELADA
+    // Authentication: o Spring entrega aqui quem está logado e os cargos dele
     @PostMapping("/{id}/cancelar")
-    public VendaResponse cancelar(@PathVariable Long id) {
-        return vendaService.cancelar(id);   // 200 + a venda CANCELADA
+    public VendaResponse cancelar(@PathVariable Long id, Authentication autenticacao) {
+        return vendaService.cancelar(id, UsuarioAtual.ehGerente(autenticacao));   // 200 + a venda CANCELADA
     }
 
     // DELETE /vendas/1/itens/5  -> tira um item da venda

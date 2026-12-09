@@ -28,6 +28,7 @@ import br.com.igor.loja_api.dto.PaginaResponse;
 import br.com.igor.loja_api.dto.VendaResumoResponse;
 import br.com.igor.loja_api.dto.VendaResponse;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
+import br.com.igor.loja_api.excecao.SemPermissaoException;
 import br.com.igor.loja_api.dto.AbrirVendaRequest;
 import br.com.igor.loja_api.dto.DescontoRequest;
 import br.com.igor.loja_api.modelo.Alimento;
@@ -169,7 +170,7 @@ class VendaServiceTest {
     void cancelarVendaAberta() {
         when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
 
-        VendaResponse resposta = vendaService.cancelar(1L);
+        VendaResponse resposta = vendaService.cancelar(1L, true);
 
         assertEquals(StatusVenda.CANCELADA, resposta.status());
         assertNotNull(resposta.dataHoraCancelamento());
@@ -187,7 +188,7 @@ class VendaServiceTest {
         when(caixaService.dinheiroEmGaveta(caixa)).thenReturn(new BigDecimal("1000.00"));   // gaveta cheia
         vendaService.finalizar(1L);   // arroz 48, camiseta 19
 
-        vendaService.cancelar(1L);
+        vendaService.cancelar(1L, true);
 
         assertEquals(StatusVenda.CANCELADA, venda.getStatus());
         assertEquals(50, arroz.getEstoque());      // voltou
@@ -196,14 +197,38 @@ class VendaServiceTest {
     }
 
     @Test
+    @DisplayName("operador NÃO pode estornar venda finalizada: 403 e nada muda")
+    void operadorNaoEstorna() {
+        when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+        vendaService.finalizar(1L);   // arroz 48, camiseta 19
+
+        // podeEstornar = false: quem pediu é operador
+        assertThrows(SemPermissaoException.class, () -> vendaService.cancelar(1L, false));
+
+        assertEquals(StatusVenda.FINALIZADA, venda.getStatus());   // continua finalizada
+        assertEquals(48, arroz.getEstoque());                      // estoque não voltou
+        verify(estoqueService, never()).registrarEstorno(any());
+    }
+
+    @Test
+    @DisplayName("operador PODE cancelar venda ABERTA (o cliente desistiu)")
+    void operadorCancelaVendaAberta() {
+        when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
+
+        VendaResponse resposta = vendaService.cancelar(1L, false);
+
+        assertEquals(StatusVenda.CANCELADA, resposta.status());
+    }
+
+    @Test
     @DisplayName("cancelar duas vezes é recusado (o estoque não pode voltar em dobro)")
     void cancelarDuasVezes() {
         when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
         when(caixaService.dinheiroEmGaveta(caixa)).thenReturn(new BigDecimal("1000.00"));
         vendaService.finalizar(1L);
-        vendaService.cancelar(1L);
+        vendaService.cancelar(1L, true);
 
-        assertThrows(IllegalArgumentException.class, () -> vendaService.cancelar(1L));
+        assertThrows(IllegalArgumentException.class, () -> vendaService.cancelar(1L, true));
 
         assertEquals(50, arroz.getEstoque());   // e não virou 52
     }
@@ -212,7 +237,7 @@ class VendaServiceTest {
     @DisplayName("venda CANCELADA não pode ser finalizada nem receber itens")
     void vendaCanceladaFicaTravada() {
         when(vendaRepository.findById(1L)).thenReturn(Optional.of(venda));
-        vendaService.cancelar(1L);
+        vendaService.cancelar(1L, true);
 
         assertThrows(IllegalArgumentException.class, () -> vendaService.finalizar(1L));
         assertThrows(IllegalArgumentException.class, () -> venda.adicionarItem(arroz, 1));
@@ -224,7 +249,7 @@ class VendaServiceTest {
     void cancelarVendaInexistente() {
         when(vendaRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(RecursoNaoEncontradoException.class, () -> vendaService.cancelar(99L));
+        assertThrows(RecursoNaoEncontradoException.class, () -> vendaService.cancelar(99L, true));
     }
 
     @Test
@@ -235,7 +260,7 @@ class VendaServiceTest {
         // depois de uma sangria, sobraram só R$ 100 na gaveta
         when(caixaService.dinheiroEmGaveta(caixa)).thenReturn(new BigDecimal("100.00"));
 
-        IllegalArgumentException erro = assertThrows(IllegalArgumentException.class, () -> vendaService.cancelar(1L));
+        IllegalArgumentException erro = assertThrows(IllegalArgumentException.class, () -> vendaService.cancelar(1L, true));
 
         assertEquals("Estorno de R$ 140.00 em dinheiro, mas a gaveta só tem R$ 100.00. "
                 + "Faça um suprimento antes de cancelar.", erro.getMessage());
@@ -250,7 +275,7 @@ class VendaServiceTest {
         vendaService.finalizar(1L);   // arroz 48
         caixa.fechar(BigDecimal.ZERO, BigDecimal.ZERO);               // o turno acabou e o caixa foi conferido
 
-        assertThrows(IllegalArgumentException.class, () -> vendaService.cancelar(1L));
+        assertThrows(IllegalArgumentException.class, () -> vendaService.cancelar(1L, true));
 
         assertEquals(StatusVenda.FINALIZADA, venda.getStatus());
         assertEquals(48, arroz.getEstoque());   // não devolveu

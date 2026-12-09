@@ -101,9 +101,9 @@ el("form-abrir-caixa").addEventListener("submit", async (evento) => {
     evento.preventDefault();   // não deixa o navegador recarregar a página
     const campos = evento.target.elements;
     try {
+        // o operador não vai no pedido: o servidor usa quem está logado
         const caixa = await api("POST", "/caixas", {
             numero: Number(campos.numero.value),
-            operador: campos.operador.value,
             valorAbertura: Number(campos.valorAbertura.value)
         });
         localStorage.setItem("caixaId", caixa.id);   // lembra o caixa mesmo se recarregar a página

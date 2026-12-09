@@ -83,16 +83,16 @@ function mostrarLista(pagina) {
         celulaEstoque.appendChild(numero);
         linha.appendChild(celulaEstoque);
 
-        // os três botões de ação
+        // os três botões de ação (Entrada e Ajuste só aparecem para o gerente: classe "so-gerente")
         const celulaAcoes = document.createElement("td");
         celulaAcoes.className = "acoes-linha";
-        for (const [rotulo, acao] of [
-            ["Entrada", () => abrirMovimento(produto, "ENTRADA")],
-            ["Ajuste", () => abrirMovimento(produto, "AJUSTE")],
-            ["Histórico", () => abrirHistorico(produto)]
+        for (const [rotulo, acao, soGerente] of [
+            ["Entrada", () => abrirMovimento(produto, "ENTRADA"), true],
+            ["Ajuste", () => abrirMovimento(produto, "AJUSTE"), true],
+            ["Histórico", () => abrirHistorico(produto), false]
         ]) {
             const botao = document.createElement("button");
-            botao.className = "botao botao-pequeno";
+            botao.className = "botao botao-pequeno" + (soGerente ? " so-gerente" : "");
             botao.textContent = rotulo;
             botao.addEventListener("click", acao);
             celulaAcoes.appendChild(botao);

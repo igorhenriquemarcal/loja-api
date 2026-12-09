@@ -15,6 +15,7 @@ import br.com.igor.loja_api.dto.ItemVendaRequest;
 import br.com.igor.loja_api.dto.PagamentoRequest;
 import br.com.igor.loja_api.dto.VendaResponse;
 import br.com.igor.loja_api.excecao.RecursoNaoEncontradoException;
+import br.com.igor.loja_api.excecao.SemPermissaoException;
 import br.com.igor.loja_api.modelo.Caixa;
 import br.com.igor.loja_api.modelo.Produto;
 import br.com.igor.loja_api.modelo.StatusVenda;
@@ -144,12 +145,19 @@ public class VendaService {
         return VendaResponse.de(venda);
     }
 
-    // cancela a venda; se ela já estava finalizada, devolve o estoque (tudo ou nada, de novo)
+    // cancela a venda; se ela já estava finalizada, devolve o estoque (tudo ou nada, de novo).
+    // podeEstornar: quem pediu é gerente? Cancelar venda ABERTA (cliente desistiu) qualquer um pode;
+    // estornar venda FINALIZADA (o dinheiro já entrou) só o gerente.
+    // a regra fica AQUI e não na URL porque depende do status da venda, que só o service conhece
     @Transactional
-    public VendaResponse cancelar(Long vendaId) {
+    public VendaResponse cancelar(Long vendaId, boolean podeEstornar) {
         Venda venda = buscarVenda(vendaId);
         // guarda ANTES de cancelar: só venda que estava finalizada mexeu no estoque
         boolean estavaFinalizada = venda.getStatus() == StatusVenda.FINALIZADA;
+
+        if (estavaFinalizada && !podeEstornar) {
+            throw new SemPermissaoException("Só o gerente pode estornar uma venda finalizada.");
+        }
 
         venda.cancelar(caixaService.dinheiroEmGaveta(venda.getCaixa()));
         vendaRepository.save(venda);

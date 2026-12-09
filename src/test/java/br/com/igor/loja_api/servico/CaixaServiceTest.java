@@ -47,7 +47,7 @@ class CaixaServiceTest {
     @InjectMocks
     private CaixaService caixaService;
 
-    private final AbrirCaixaRequest pedidoCaixa1 = new AbrirCaixaRequest(1, "Ana", new BigDecimal("100.00"));
+    private final AbrirCaixaRequest pedidoCaixa1 = new AbrirCaixaRequest(1, new BigDecimal("100.00"));
 
     // o operador contou exatamente o fundo de troco (R$ 100,00)
     private final FecharCaixaRequest contagem = new FecharCaixaRequest(new BigDecimal("100.00"));
@@ -58,7 +58,7 @@ class CaixaServiceTest {
         when(caixaRepository.existsByNumeroAndStatus(1, StatusCaixa.ABERTO)).thenReturn(false);
         when(caixaRepository.save(any(Caixa.class))).thenAnswer(chamada -> chamada.getArgument(0));
 
-        CaixaResponse resposta = caixaService.abrir(pedidoCaixa1);
+        CaixaResponse resposta = caixaService.abrir(pedidoCaixa1, "Ana");
 
         assertEquals(StatusCaixa.ABERTO, resposta.status());
         assertEquals("Ana", resposta.operador());
@@ -71,7 +71,7 @@ class CaixaServiceTest {
     void abrirCaixaJaAberto() {
         when(caixaRepository.existsByNumeroAndStatus(1, StatusCaixa.ABERTO)).thenReturn(true);
 
-        assertThrows(IllegalArgumentException.class, () -> caixaService.abrir(pedidoCaixa1));
+        assertThrows(IllegalArgumentException.class, () -> caixaService.abrir(pedidoCaixa1, "Ana"));
         verify(caixaRepository, never()).save(any());
     }
 

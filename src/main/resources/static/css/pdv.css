@@ -75,6 +75,16 @@ h1, h2 {
     font-weight: 600;
 }
 
+/* elementos só de gerente: escondidos até o comum.js confirmar que quem entrou é gerente.
+   ":not([hidden])" respeita os botões que a própria página esconde (ex.: estorno de venda aberta) */
+.so-gerente {
+    display: none !important;
+}
+
+body.perfil-GERENTE .so-gerente:not([hidden]) {
+    display: revert !important;   /* "revert" = o display normal do elemento (botão, link...) */
+}
+
 /* quem está logado + Sair, no canto direito do topo */
 .usuario-topo {
     display: flex;

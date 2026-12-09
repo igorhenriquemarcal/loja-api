@@ -16,7 +16,7 @@
         <a href="index.html" class="ativo">PDV</a>
         <a href="vendas.html">Vendas</a>
         <a href="estoque.html">Estoque</a>
-        <a href="relatorios.html">Relatórios</a>
+        <a href="relatorios.html" class="so-gerente">Relatórios</a>
     </nav>
     <div id="info-caixa" class="info-caixa">Nenhum caixa aberto</div>
     <!-- só aparecem com o caixa aberto (ver mostrarTela no pdv.js) -->
@@ -40,10 +40,8 @@
                 Número do caixa
                 <input type="number" name="numero" min="1" value="1" required>
             </label>
-            <label>
-                Operador
-                <input type="text" name="operador" maxlength="60" placeholder="Seu nome" required>
-            </label>
+            <!-- o operador é quem está logado: o comum.js preenche o ".nome-usuario" -->
+            <p class="texto-fraco">Operador: <strong class="nome-usuario"></strong></p>
             <label>
                 Fundo de troco (R$)
                 <input type="number" name="valorAbertura" min="0" step="0.01" value="100.00" required>

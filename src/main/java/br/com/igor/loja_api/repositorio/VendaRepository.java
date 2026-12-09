@@ -31,12 +31,15 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
     // "(:status IS NULL OR v.status = :status)": se o filtro não veio (null), a condição é sempre
     // verdadeira e não filtra nada; se veio, compara. Assim UMA consulta serve para todas as combinações.
     // com Page na volta, o Spring cria sozinho o "SELECT COUNT(...)" com o mesmo WHERE
+    // CAST nas datas: quando o filtro vem vazio (null), o PostgreSQL não consegue adivinhar
+    // o TIPO de um "nada" e recusa a consulta ("não foi possível determinar o tipo do parâmetro").
+    // o CAST diz "este nada é uma data/hora". O H2 adivinhava sozinho, por isso o teste não pegou.
     @Query("""
             SELECT v FROM Venda v
             WHERE (:caixaId IS NULL OR v.caixa.id = :caixaId)
               AND (:status IS NULL OR v.status = :status)
-              AND (:inicio IS NULL OR v.dataHora >= :inicio)
-              AND (:fim IS NULL OR v.dataHora < :fim)
+              AND (CAST(:inicio AS LocalDateTime) IS NULL OR v.dataHora >= :inicio)
+              AND (CAST(:fim AS LocalDateTime) IS NULL OR v.dataHora < :fim)
             """)
     Page<Venda> pesquisar(@Param("caixaId") Long caixaId,
                           @Param("status") StatusVenda status,

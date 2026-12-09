@@ -48,12 +48,25 @@ class SegurancaTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    // uma operadora de teste (o banco em memória é o mesmo para todos os testes desta classe)
+    private static final String SENHA_DO_CHEFE = "senha-do-chefe";
+
+    // uma operadora e um gerente de teste (o banco em memória é o mesmo para todos os testes desta classe)
     @BeforeEach
-    void criarOperadora() {
+    void criarUsuarios() {
         if (usuarioRepository.findByLogin("ana").isEmpty()) {
             usuarioRepository.save(new Usuario("ana", "Ana", passwordEncoder.encode(SENHA_DA_ANA), Perfil.OPERADOR));
         }
+        if (usuarioRepository.findByLogin("chefe").isEmpty()) {
+            usuarioRepository.save(new Usuario("chefe", "Chefe", passwordEncoder.encode(SENHA_DO_CHEFE), Perfil.GERENTE));
+        }
+    }
+
+    private RequestPostProcessor comoOperadora() {
+        return httpBasic("ana", SENHA_DA_ANA);
+    }
+
+    private RequestPostProcessor comoGerente() {
+        return httpBasic("chefe", SENHA_DO_CHEFE);
     }
 
     // faz o que o NAVEGADOR faz: abre uma página, recebe o cookie XSRF-TOKEN...
@@ -129,7 +142,8 @@ class SegurancaTest {
     @DisplayName("logado, mas SEM o token CSRF: pedido que muda dados é recusado (403)")
     void semTokenCsrf() throws Exception {
         mvc.perform(post("/caixas").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.erro").value("Sessão desatualizada. Recarregue a página (F5) e tente de novo."));
     }
 
     @Test
@@ -182,5 +196,68 @@ class SegurancaTest {
         Usuario gerente = usuarioRepository.findByLogin("gerente").orElseThrow();
 
         assertEquals(Perfil.GERENTE, gerente.getPerfil());
+    }
+
+    // ---------------------------------------------------------------------
+    // permissões por cargo: operador x gerente
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("relatórios: operador recebe 403, gerente recebe 200")
+    void relatoriosSoGerente() throws Exception {
+        mvc.perform(get("/relatorios/vendas-por-dia").with(comoOperadora()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.erro").value("Você não tem permissão para isso. Peça a um gerente."));
+
+        mvc.perform(get("/relatorios/vendas-por-dia").with(comoGerente()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("operador abrindo a PÁGINA de relatórios volta para o PDV com aviso")
+    void paginaDeRelatoriosOperador() throws Exception {
+        mvc.perform(get("/relatorios.html").accept(MediaType.TEXT_HTML).with(comoOperadora()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/?semPermissao"));
+    }
+
+    @Test
+    @DisplayName("entrada de estoque: operador 403, gerente 201")
+    void entradaDeEstoqueSoGerente() throws Exception {
+        String corpo = "{\"quantidade\": 1, \"motivo\": \"teste\"}";
+
+        mvc.perform(post("/produtos/3/estoque/entradas").with(comoOperadora())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/produtos/3/estoque/entradas").with(comoGerente())
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("operador continua podendo VER produtos e o histórico do estoque")
+    void operadorVeEstoque() throws Exception {
+        mvc.perform(get("/produtos").with(comoOperadora())).andExpect(status().isOk());
+        mvc.perform(get("/produtos/3/estoque/movimentacoes").with(comoOperadora())).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("cadastrar produto: operador 403")
+    void cadastroDeProdutoSoGerente() throws Exception {
+        mvc.perform(post("/produtos").with(comoOperadora())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("abrir caixa: o operador é quem está logado (não dá para abrir no nome de outro)")
+    void operadorDoCaixaEhQuemLogou() throws Exception {
+        mvc.perform(post("/caixas").with(comoOperadora())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        // mesmo que alguém mande "operador", o campo nem existe mais no pedido
+                        .content("{\"numero\": 7, \"valorAbertura\": 0, \"operador\": \"Outra Pessoa\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.operador").value("Ana"));
     }
 }

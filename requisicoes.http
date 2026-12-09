@@ -63,13 +63,13 @@ Content-Type: application/json
 ### ---------------------------------------------------------------------
 
 ### 2.1 Abrir o caixa 1 com R$ 100,00 de troco
+# o operador é quem está logado (o {{usuario}}): não vai mais no corpo
 POST {{base}}/caixas
 Authorization: Basic {{usuario}} {{senha}}
 Content-Type: application/json
 
 {
   "numero": 1,
-  "operador": "Igor",
   "valorAbertura": 100.00
 }
 
@@ -82,7 +82,6 @@ Content-Type: application/json
 
 {
   "numero": 1,
-  "operador": "Outra pessoa",
   "valorAbertura": 50.00
 }
 

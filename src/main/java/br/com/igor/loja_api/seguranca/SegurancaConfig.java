@@ -9,12 +9,14 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -33,11 +35,24 @@ public class SegurancaConfig {
     @Bean
     public SecurityFilterChain regras(HttpSecurity http) throws Exception {
         http
-            // 1. QUEM pode entrar ONDE
+            // 1. QUEM pode entrar ONDE. O Spring lê de cima para baixo e usa a PRIMEIRA regra que bater,
+            //    por isso as mais específicas vêm antes e o "anyRequest" fica por último
             .authorizeHttpRequests(regras -> regras
                     // a tela de login (e o que ela usa) precisa abrir sem login, senão ninguém entra
                     .requestMatchers("/login.html", "/js/login.js", "/css/**", "/favicon.ico", "/error").permitAll()
-                    // todo o resto: só logado (as permissões por cargo vêm no próximo passo)
+
+                    // relatórios (a página e a API): só gerente
+                    .requestMatchers("/relatorios.html", "/relatorios/**").hasRole("GERENTE")
+
+                    // mexer no estoque e no cadastro de produtos: só gerente
+                    // (ver produtos e histórico continua liberado: são GET)
+                    .requestMatchers(HttpMethod.POST, "/produtos/*/estoque/**").hasRole("GERENTE")
+                    .requestMatchers(HttpMethod.POST, "/produtos").hasRole("GERENTE")
+                    .requestMatchers(HttpMethod.PUT, "/produtos/**").hasRole("GERENTE")
+                    .requestMatchers(HttpMethod.DELETE, "/produtos/**").hasRole("GERENTE")
+
+                    // todo o resto: qualquer um logado (operador ou gerente).
+                    // o ESTORNO de venda finalizada depende do status da venda, então quem confere é o VendaService
                     .anyRequest().authenticated())
 
             // 2. LOGIN pela tela (login.html manda usuário e senha para POST /login)
@@ -67,13 +82,24 @@ public class SegurancaConfig {
                     .ignoringRequestMatchers(pedido -> pedido.getHeader("Authorization") != null))
             .addFilterAfter(new GravarCookieCsrf(), CsrfFilter.class)
 
-            // 6. NÃO LOGADO: página -> manda para a tela de login; fetch/API -> 401 em JSON
             .exceptionHandling(excecoes -> excecoes
+                    // 6. NÃO LOGADO (401): página -> tela de login; fetch/API -> JSON
                     .authenticationEntryPoint((pedido, resposta, erro) -> {
                         if (pediuPagina(pedido)) {
                             resposta.sendRedirect("/login.html");
                         } else {
                             responderJson(resposta, 401, "Faça login para continuar.");
+                        }
+                    })
+                    // 7. LOGADO, MAS SEM PERMISSÃO (403): página -> volta para o PDV com aviso; fetch/API -> JSON.
+                    // token CSRF errado também cai aqui (é um "acesso negado"), mas com outra explicação
+                    .accessDeniedHandler((pedido, resposta, erro) -> {
+                        if (erro instanceof CsrfException) {
+                            responderJson(resposta, 403, "Sessão desatualizada. Recarregue a página (F5) e tente de novo.");
+                        } else if (pediuPagina(pedido)) {
+                            resposta.sendRedirect("/?semPermissao");
+                        } else {
+                            responderJson(resposta, 403, "Você não tem permissão para isso. Peça a um gerente.");
                         }
                     }));
 

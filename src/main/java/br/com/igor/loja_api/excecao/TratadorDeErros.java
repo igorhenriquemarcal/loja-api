@@ -52,6 +52,14 @@ public class TratadorDeErros {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(corpo);   // 404
     }
 
+    // logado, mas o cargo não permite (ex.: operador tentando estornar venda finalizada)
+    @ExceptionHandler(SemPermissaoException.class)
+    public ResponseEntity<Map<String, Object>> tratarSemPermissao(SemPermissaoException ex) {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("erro", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(corpo);   // 403
+    }
+
     // não tem produto suficiente na prateleira
     // 409 Conflict: o pedido é válido, mas conflita com a situação atual (o estoque)
     @ExceptionHandler(EstoqueInsuficienteException.class)

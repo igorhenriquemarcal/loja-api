@@ -579,6 +579,42 @@ dialog.dialogo-largo.dialogo-extra-largo {
     border-radius: 4px;
 }
 
+/* ===== Usuários ===== */
+.cabecalho-secao {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+/* ATENÇÃO ao nome: "perfil-GERENTE" já é a classe que o comum.js põe no <body>.
+   se a etiqueta usasse o mesmo nome, a PÁGINA INTEIRA ficaria roxa (aconteceu!) */
+.etiqueta-perfil-GERENTE { background: #f3e8fd; color: #7b2cbf; }
+.etiqueta-perfil-OPERADOR { background: #e7f0fc; color: var(--principal); }
+
+/* usuário desativado: a linha fica "apagada" */
+.linha-inativa td {
+    color: var(--texto-fraco);
+}
+
+.linha-inativa td:first-child,
+.linha-inativa td:nth-child(2) {
+    text-decoration: line-through;
+}
+
+/* caixa de seleção ao lado do texto (e não em cima, como os outros campos) */
+form label.linha-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+}
+
+form label.linha-checkbox input {
+    width: auto;
+    margin: 0;
+}
+
 /* janela mais larga para os detalhes da venda */
 dialog.dialogo-largo {
     width: 600px;

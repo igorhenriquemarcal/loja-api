@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -259,5 +260,68 @@ class SegurancaTest {
                         .content("{\"numero\": 7, \"valorAbertura\": 0, \"operador\": \"Outra Pessoa\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.operador").value("Ana"));
+    }
+
+    // ---------------------------------------------------------------------
+    // usuários
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("lista de usuários: operador 403, gerente 200; /usuarios/eu continua liberado para todos")
+    void usuariosSoGerente() throws Exception {
+        mvc.perform(get("/usuarios").with(comoOperadora())).andExpect(status().isForbidden());
+        mvc.perform(get("/usuarios").with(comoGerente())).andExpect(status().isOk());
+        mvc.perform(get("/usuarios/eu").with(comoOperadora())).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("operador não cadastra usuário")
+    void operadorNaoCadastra() throws Exception {
+        mvc.perform(post("/usuarios").with(comoOperadora()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"hacker\",\"nome\":\"X\",\"senha\":\"12345678\",\"perfil\":\"GERENTE\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("ciclo completo: gerente cadastra, o novo entra, troca a senha e a antiga para de valer")
+    void cicloDoNovoUsuario() throws Exception {
+        // 1. o gerente cadastra (a resposta NUNCA traz senha nem hash)
+        mvc.perform(post("/usuarios").with(comoGerente()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"beto\",\"nome\":\"Beto\",\"senha\":\"senha-inicial\",\"perfil\":\"OPERADOR\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.login").value("beto"))
+                .andExpect(jsonPath("$.senha").doesNotExist())
+                .andExpect(jsonPath("$.senhaHash").doesNotExist());
+
+        // 2. o Beto entra com a senha inicial
+        mvc.perform(get("/usuarios/eu").with(httpBasic("beto", "senha-inicial")))
+                .andExpect(status().isOk());
+
+        // 3. o Beto troca a própria senha
+        mvc.perform(post("/usuarios/eu/senha").with(httpBasic("beto", "senha-inicial"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"senhaAtual\":\"senha-inicial\",\"novaSenha\":\"senha-so-do-beto\"}"))
+                .andExpect(status().isNoContent());
+
+        // 4. a senha antiga não entra mais; a nova entra
+        mvc.perform(get("/usuarios/eu").with(httpBasic("beto", "senha-inicial")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/usuarios/eu").with(httpBasic("beto", "senha-so-do-beto")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("usuário desativado não consegue mais entrar")
+    void desativadoNaoEntra() throws Exception {
+        Usuario carla = usuarioRepository.save(
+                new Usuario("carla", "Carla", passwordEncoder.encode("senha-da-carla"), Perfil.OPERADOR));
+
+        mvc.perform(put("/usuarios/" + carla.getId()).with(comoGerente()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Carla\",\"perfil\":\"OPERADOR\",\"ativo\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ativo").value(false));
+
+        mvc.perform(get("/usuarios/eu").with(httpBasic("carla", "senha-da-carla")))
+                .andExpect(status().isUnauthorized());
     }
 }

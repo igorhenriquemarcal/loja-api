@@ -51,6 +51,33 @@ public class Usuario {
         this.criadoEm = LocalDateTime.now();
     }
 
+    // o login NÃO muda depois de criado (é como a "matrícula"); nome, cargo, situação e senha mudam
+    public void alterarNome(String nome) {
+        this.nome = nome;
+    }
+
+    public void alterarPerfil(Perfil perfil) {
+        this.perfil = perfil;
+    }
+
+    // desativar em vez de apagar: caixas e vendas antigas continuam com o nome de quem trabalhou
+    public void ativar() {
+        this.ativo = true;
+    }
+
+    public void desativar() {
+        this.ativo = false;
+    }
+
+    // recebe o hash JÁ criptografado (quem criptografa é o PasswordEncoder, no service)
+    public void trocarSenhaHash(String novoHash) {
+        this.senhaHash = novoHash;
+    }
+
+    public boolean ehGerenteAtivo() {
+        return ativo && perfil == Perfil.GERENTE;
+    }
+
     public Long getId() {
         return id;
     }

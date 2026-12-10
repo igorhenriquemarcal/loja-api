@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Usuários · PDV Loja</title>
+    <link rel="stylesheet" href="css/pdv.css">
+</head>
+<body>
+
+<header class="topo">
+    <h1>PDV Loja</h1>
+    <nav class="menu">
+        <a href="index.html">PDV</a>
+        <a href="vendas.html">Vendas</a>
+        <a href="estoque.html">Estoque</a>
+        <a href="relatorios.html" class="so-gerente">Relatórios</a>
+        <a href="usuarios.html" class="so-gerente ativo">Usuários</a>
+    </nav>
+</header>
+
+<main>
+    <section class="cartao">
+        <div class="cabecalho-secao">
+            <h2>Usuários</h2>
+            <button id="btn-novo-usuario" class="botao botao-principal botao-auto">+ Novo usuário</button>
+        </div>
+        <p class="texto-fraco">Usuários não são apagados: são <strong>desativados</strong>,
+            porque os caixas e vendas antigas continuam com o nome de quem trabalhou.</p>
+
+        <table class="tabela-itens">
+            <thead>
+            <tr>
+                <th>Login</th>
+                <th>Nome</th>
+                <th>Perfil</th>
+                <th>Situação</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody id="lista-usuarios"></tbody>
+        </table>
+    </section>
+</main>
+
+<!-- ===== JANELA: novo usuário OU editar (a mesma serve para os dois) ===== -->
+<dialog id="dialogo-usuario">
+    <form id="form-usuario">
+        <h2 id="titulo-usuario">Novo usuário</h2>
+
+        <!-- só no cadastro: o login não muda depois -->
+        <label class="so-no-cadastro">
+            Login
+            <input name="login" autocomplete="off" maxlength="50" placeholder="ex.: ana.souza">
+        </label>
+        <label>
+            Nome
+            <input name="nome" maxlength="100" required>
+        </label>
+        <!-- só no cadastro: depois, a senha tem botão próprio -->
+        <label class="so-no-cadastro">
+            Senha inicial (mínimo 8 caracteres)
+            <input name="senha" type="password" autocomplete="new-password" minlength="8" maxlength="72">
+        </label>
+        <label>
+            Perfil
+            <select name="perfil">
+                <option value="OPERADOR">Operador</option>
+                <option value="GERENTE">Gerente</option>
+            </select>
+        </label>
+        <!-- só na edição -->
+        <label class="so-na-edicao linha-checkbox">
+            <input name="ativo" type="checkbox"> Ativo (pode entrar no PDV)
+        </label>
+
+        <div class="acoes">
+            <button type="button" id="btn-cancelar-usuario" class="botao">Voltar</button>
+            <button type="submit" class="botao botao-principal botao-auto">Salvar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- ===== JANELA: o gerente define uma senha nova para alguém que esqueceu ===== -->
+<dialog id="dialogo-redefinir">
+    <form id="form-redefinir">
+        <h2>Redefinir senha</h2>
+        <p id="explicacao-redefinir" class="texto-fraco"></p>
+        <label>
+            Nova senha (mínimo 8 caracteres)
+            <input name="novaSenha" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+        </label>
+        <label>
+            Repita a nova senha
+            <input name="confirmacao" type="password" autocomplete="new-password" required>
+        </label>
+        <div class="acoes">
+            <button type="button" id="btn-cancelar-redefinir" class="botao">Voltar</button>
+            <button type="submit" class="botao botao-principal botao-auto">Redefinir</button>
+        </div>
+    </form>
+</dialog>
+
+<div id="aviso" class="aviso" hidden></div>
+
+<script src="js/comum.js"></script>
+<script src="js/usuarios.js"></script>
+</body>
+</html>

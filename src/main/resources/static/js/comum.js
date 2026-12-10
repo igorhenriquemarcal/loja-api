@@ -156,7 +156,12 @@ async function montarUsuarioNoTopo() {
         }
     });
 
-    caixa.append(nome, sair);
+    const minhaSenha = document.createElement("button");
+    minhaSenha.className = "botao botao-pequeno";
+    minhaSenha.textContent = "Minha senha";
+    minhaSenha.addEventListener("click", abrirMinhaSenha);
+
+    caixa.append(nome, minhaSenha, sair);
     document.querySelector(".topo").appendChild(caixa);
 
     // marca a página com o cargo: o CSS mostra os elementos ".so-gerente" só com "perfil-GERENTE".
@@ -172,6 +177,62 @@ async function montarUsuarioNoTopo() {
     // o servidor manda para "/?semPermissao" quando alguém abre uma página que não pode
     if (new URLSearchParams(location.search).has("semPermissao")) {
         avisar("Essa página é só para gerentes.", true);
+    }
+}
+
+// ---------------------------------------------------------------------
+// Minha senha: a janela é criada aqui, uma vez, e vale para todas as páginas
+// ---------------------------------------------------------------------
+
+function abrirMinhaSenha() {
+    let janela = el("dialogo-minha-senha");
+    if (!janela) {
+        janela = document.createElement("dialog");
+        janela.id = "dialogo-minha-senha";
+        // innerHTML aqui é seguro: é um texto FIXO, sem nada digitado pelo usuário
+        janela.innerHTML = `
+            <form id="form-minha-senha">
+                <h2>Minha senha</h2>
+                <label>Senha atual
+                    <input name="senhaAtual" type="password" autocomplete="current-password" required></label>
+                <label>Nova senha (mínimo 8 caracteres)
+                    <input name="novaSenha" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+                <label>Repita a nova senha
+                    <input name="confirmacao" type="password" autocomplete="new-password" required></label>
+                <div class="acoes">
+                    <button type="button" class="botao" id="btn-cancelar-minha-senha">Voltar</button>
+                    <button type="submit" class="botao botao-principal botao-auto">Trocar senha</button>
+                </div>
+            </form>`;
+        document.body.appendChild(janela);
+
+        el("btn-cancelar-minha-senha").addEventListener("click", () => janela.close());
+        el("form-minha-senha").addEventListener("submit", trocarMinhaSenha);
+    }
+    el("form-minha-senha").reset();
+    janela.showModal();
+    el("form-minha-senha").elements.senhaAtual.focus();
+}
+
+async function trocarMinhaSenha(evento) {
+    evento.preventDefault();
+    const campos = evento.target.elements;
+
+    if (campos.novaSenha.value !== campos.confirmacao.value) {
+        avisar("As duas senhas novas não são iguais.", true);
+        campos.confirmacao.select();
+        return;
+    }
+    try {
+        await api("POST", "/usuarios/eu/senha", {
+            senhaAtual: campos.senhaAtual.value,
+            novaSenha: campos.novaSenha.value
+        });
+        el("dialogo-minha-senha").close();
+        avisar("Senha trocada! Use a nova no próximo login.");
+    } catch (erro) {
+        avisar(erro.message, true);   // ex.: "A senha atual está incorreta."
+        campos.senhaAtual.select();
     }
 }
 

@@ -436,3 +436,60 @@ Authorization: Basic {{usuario}} {{senha}}
 ### 8.8 ERRO esperado (400): status que não existe
 GET {{base}}/vendas?status=PAGA
 Authorization: Basic {{usuario}} {{senha}}
+
+
+### ---------------------------------------------------------------------
+### 9. USUÁRIOS (listar, cadastrar e editar: só gerente)
+### ---------------------------------------------------------------------
+
+### 9.1 Quem sou eu (qualquer um logado)
+GET {{base}}/usuarios/eu
+Authorization: Basic {{usuario}} {{senha}}
+
+### 9.2 Listar usuários (ativos primeiro)
+GET {{base}}/usuarios
+Authorization: Basic {{usuario}} {{senha}}
+
+### 9.3 Cadastrar um operador (a senha vira hash BCrypt; a resposta nunca traz senha)
+POST {{base}}/usuarios
+Authorization: Basic {{usuario}} {{senha}}
+Content-Type: application/json
+
+{
+  "login": "ana",
+  "nome": "Ana Souza",
+  "senha": "troque-esta-senha",
+  "perfil": "OPERADOR"
+}
+
+> {% client.global.set("usuarioId", response.body.id); %}
+
+### 9.4 Desativar a Ana (usuário não é apagado: é desativado)
+PUT {{base}}/usuarios/{{usuarioId}}
+Authorization: Basic {{usuario}} {{senha}}
+Content-Type: application/json
+
+{
+  "nome": "Ana Souza",
+  "perfil": "OPERADOR",
+  "ativo": false
+}
+
+### 9.5 Redefinir a senha de alguém que esqueceu
+POST {{base}}/usuarios/{{usuarioId}}/senha
+Authorization: Basic {{usuario}} {{senha}}
+Content-Type: application/json
+
+{
+  "novaSenha": "senha-temporaria-123"
+}
+
+### 9.6 ERRO esperado (400): trocar a PRÓPRIA senha errando a atual
+POST {{base}}/usuarios/eu/senha
+Authorization: Basic {{usuario}} {{senha}}
+Content-Type: application/json
+
+{
+  "senhaAtual": "chute",
+  "novaSenha": "uma-senha-nova"
+}

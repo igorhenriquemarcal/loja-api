@@ -44,6 +44,12 @@ public class SegurancaConfig {
                     // relatórios (a página e a API): só gerente
                     .requestMatchers("/relatorios.html", "/relatorios/**").hasRole("GERENTE")
 
+                    // usuários: "quem sou eu" e "trocar a minha senha" valem para todos...
+                    .requestMatchers("/usuarios/eu", "/usuarios/eu/**").authenticated()
+                    // ...o resto (listar, cadastrar, editar, redefinir senha de outro) só gerente.
+                    // a ordem importa: se esta regra viesse antes, ela "pegaria" o /usuarios/eu também
+                    .requestMatchers("/usuarios.html", "/usuarios", "/usuarios/**").hasRole("GERENTE")
+
                     // mexer no estoque e no cadastro de produtos: só gerente
                     // (ver produtos e histórico continua liberado: são GET)
                     .requestMatchers(HttpMethod.POST, "/produtos/*/estoque/**").hasRole("GERENTE")

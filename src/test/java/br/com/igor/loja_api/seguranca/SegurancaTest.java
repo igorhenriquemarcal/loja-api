@@ -359,6 +359,24 @@ class SegurancaTest {
                 .andExpect(jsonPath("$.erro").value("Usuário ou senha inválidos."));
     }
 
+    // ---------------------------------------------------------------------
+    // documentação da API (Swagger / OpenAPI)
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("documentação: gerente vê o JSON OpenAPI com título, grupos e endpoints; operador 403; sem login 401")
+    void documentacaoDaApi() throws Exception {
+        mvc.perform(get("/v3/api-docs").with(comoGerente()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title").value("PDV Loja - API"))
+                .andExpect(jsonPath("$.tags[?(@.name == 'Vendas')]").exists())
+                .andExpect(jsonPath("$.paths['/vendas/{id}/cancelar'].post.summary").exists())
+                .andExpect(jsonPath("$.components.securitySchemes.loginBasic.scheme").value("basic"));
+
+        mvc.perform(get("/v3/api-docs").with(comoOperadora())).andExpect(status().isForbidden());
+        mvc.perform(get("/v3/api-docs").accept(MediaType.APPLICATION_JSON)).andExpect(status().isUnauthorized());
+    }
+
     @Test
     @DisplayName("usuário que nem existe: a mesma mensagem genérica")
     void loginUsuarioInexistente() throws Exception {

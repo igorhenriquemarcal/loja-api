@@ -31,3 +31,14 @@ spring:
     web:
       pageable:
         max-page-size: 100
+
+# Swagger (springdoc): fica FORA do "spring:", é uma biblioteca à parte
+springdoc:
+  swagger-ui:
+    # o "Try it out" manda o token anti-CSRF (lê o cookie XSRF-TOKEN, igual ao comum.js);
+    # sem isso, todo POST/PUT/DELETE feito pelo Swagger levaria 403
+    csrf:
+      enabled: true
+    tags-sorter: alpha         # grupos em ordem alfabética
+    operations-sorter: method  # dentro do grupo: GET, POST, PUT, DELETE
+  default-produces-media-type: application/json

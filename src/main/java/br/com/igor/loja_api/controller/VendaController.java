@@ -1,5 +1,8 @@
 package br.com.igor.loja_api.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.time.LocalDate;
 
 import jakarta.validation.Valid;
@@ -32,6 +35,7 @@ import br.com.igor.loja_api.servico.VendaService;
 
 // o garçom das vendas: recebe o pedido, passa para a cozinha (VendaService) e devolve a resposta.
 // erros (404, 400) são devolvidos pelo TratadorDeErros, por isso não tem try/catch aqui
+@Tag(name = "Vendas", description = "A venda no balcão: itens, desconto, pagamentos, finalizar e cancelar. Estornar venda finalizada só gerente.")
 @RestController
 @RequestMapping("/vendas")
 public class VendaController {
@@ -88,6 +92,7 @@ public class VendaController {
 
     // POST /vendas/1/desconto  -> { "valor": 10.00 } ou { "percentual": 5 }
     // (a venda tem UM desconto: mandar de novo troca o anterior)
+    @Operation(summary = "Aplica desconto em R$ (valor) OU em % (percentual), só antes do primeiro pagamento")
     @PostMapping("/{id}/desconto")
     public VendaResponse aplicarDesconto(@PathVariable Long id, @Valid @RequestBody DescontoRequest dados) {
         return vendaService.aplicarDesconto(id, dados);
@@ -101,6 +106,7 @@ public class VendaController {
 
     // POST /vendas/1/finalizar  -> cliente pagou: baixa o estoque e fecha a venda
     // (POST porque é uma AÇÃO que muda várias coisas, não só "trocar um campo")
+    @Operation(summary = "Finaliza a venda: exige pagamento completo e baixa o estoque (tudo ou nada)")
     @PostMapping("/{id}/finalizar")
     public VendaResponse finalizar(@PathVariable Long id) {
         return vendaService.finalizar(id);   // 200 + a venda FINALIZADA
@@ -109,6 +115,7 @@ public class VendaController {
     // POST /vendas/1/cancelar  -> desistência (aberta) ou estorno (finalizada, devolve o estoque)
     // não é DELETE: a venda continua existindo no histórico, só muda para CANCELADA
     // Authentication: o Spring entrega aqui quem está logado e os cargos dele
+    @Operation(summary = "Cancela a venda. Aberta: qualquer um. Finalizada (estorno: devolve estoque e dinheiro): só gerente")
     @PostMapping("/{id}/cancelar")
     public VendaResponse cancelar(@PathVariable Long id, Authentication autenticacao) {
         return vendaService.cancelar(id, UsuarioAtual.ehGerente(autenticacao));   // 200 + a venda CANCELADA

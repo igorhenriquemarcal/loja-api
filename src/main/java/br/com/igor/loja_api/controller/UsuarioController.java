@@ -1,5 +1,7 @@
 package br.com.igor.loja_api.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.security.Principal;
 import java.util.List;
 
@@ -23,6 +25,7 @@ import br.com.igor.loja_api.servico.UsuarioService;
 
 // o garçom dos usuários.
 // /usuarios/eu e /usuarios/eu/senha: qualquer um logado. O resto: só gerente (ver SegurancaConfig)
+@Tag(name = "Usuários", description = "Quem sou eu e trocar a própria senha (todos). Listar, cadastrar, editar e redefinir senha: só gerente.")
 @RestController
 @RequestMapping("/usuarios")
 public class UsuarioController {

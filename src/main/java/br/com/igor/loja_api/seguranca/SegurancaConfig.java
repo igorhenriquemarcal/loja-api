@@ -63,6 +63,9 @@ public class SegurancaConfig {
                     // relatórios (a página e a API): só gerente
                     .requestMatchers("/relatorios.html", "/relatorios/**").hasRole("GERENTE")
 
+                    // Swagger (documentação da API): ferramenta técnica, só gerente
+                    .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").hasRole("GERENTE")
+
                     // usuários: "quem sou eu" e "trocar a minha senha" valem para todos...
                     .requestMatchers("/usuarios/eu", "/usuarios/eu/**").authenticated()
                     // ...o resto (listar, cadastrar, editar, redefinir senha de outro) só gerente.

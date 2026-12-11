@@ -1,5 +1,7 @@
 package br.com.igor.loja_api.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -21,6 +23,7 @@ import br.com.igor.loja_api.dto.PaginaResponse;
 import br.com.igor.loja_api.servico.EstoqueService;
 
 // o garçom do estoque. O {codigo} no meio da URL vira o parâmetro "codigo" de cada método
+@Tag(name = "Estoque", description = "Entradas, ajustes (inventário) e o histórico de movimentações. Entrada e ajuste só gerente.")
 @RestController
 @RequestMapping("/produtos/{codigo}/estoque")
 public class EstoqueController {

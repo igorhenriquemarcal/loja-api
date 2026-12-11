@@ -1,5 +1,7 @@
 package br.com.igor.loja_api.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -21,6 +23,7 @@ import br.com.igor.loja_api.dto.ProdutoRequest;
 import br.com.igor.loja_api.modelo.Produto;
 import br.com.igor.loja_api.servico.ProdutoService;
 
+@Tag(name = "Produtos", description = "Cadastro de produtos. Ver é para todos; cadastrar, alterar e apagar só gerente.")
 @RestController
 @RequestMapping("/produtos")
 public class ProdutoController {

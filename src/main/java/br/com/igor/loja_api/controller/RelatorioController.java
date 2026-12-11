@@ -1,5 +1,7 @@
 package br.com.igor.loja_api.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -15,6 +17,7 @@ import br.com.igor.loja_api.servico.RelatorioService;
 
 // o garçom dos relatórios. Os filtros vêm na URL, depois do "?" (query string).
 // @DateTimeFormat(iso = DATE): a data chega como texto "2026-12-01" e vira LocalDate
+@Tag(name = "Relatórios", description = "Vendas por dia e produtos mais vendidos (somas feitas pelo banco). Só gerente.")
 @RestController
 @RequestMapping("/relatorios")
 public class RelatorioController {

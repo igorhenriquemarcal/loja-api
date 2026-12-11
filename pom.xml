@@ -54,6 +54,14 @@
 			<scope>test</scope>
 		</dependency>
 
+		<!-- Swagger / OpenAPI: o "cardápio" da API, gerado sozinho a partir dos controllers e DTOs.
+		     não vem com o Spring Boot, por isso a versão é escrita aqui (3.x = feita para o Boot 4) -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>3.2.1</version>
+		</dependency>
+
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-jpa</artifactId>

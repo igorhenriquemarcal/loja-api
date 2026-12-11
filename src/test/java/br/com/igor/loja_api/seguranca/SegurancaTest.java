@@ -324,4 +324,47 @@ class SegurancaTest {
         mvc.perform(get("/usuarios/eu").with(httpBasic("carla", "senha-da-carla")))
                 .andExpect(status().isUnauthorized());
     }
+
+    // ---------------------------------------------------------------------
+    // login de usuário desativado: mensagem clara, MAS só para quem sabe a senha
+    // ---------------------------------------------------------------------
+
+    private void criarDesativada(String login, String senha) {
+        if (usuarioRepository.findByLogin(login).isEmpty()) {
+            Usuario usuario = new Usuario(login, "Desativada", passwordEncoder.encode(senha), Perfil.OPERADOR);
+            usuario.desativar();
+            usuarioRepository.save(usuario);
+        }
+    }
+
+    @Test
+    @DisplayName("desativado com a senha CERTA: avisa que está desativado e manda procurar o suporte")
+    void loginDesativadoSenhaCerta() throws Exception {
+        criarDesativada("dora", "senha-da-dora");
+
+        mvc.perform(post("/login").param("username", "dora").param("password", "senha-da-dora")
+                        .with(comTokenCsrf()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.erro").value("Usuário desativado. Entre em contato com o suporte."));
+    }
+
+    @Test
+    @DisplayName("desativado com a senha ERRADA: a mesma mensagem genérica (não revela que a conta existe)")
+    void loginDesativadoSenhaErrada() throws Exception {
+        criarDesativada("dora", "senha-da-dora");
+
+        mvc.perform(post("/login").param("username", "dora").param("password", "chute")
+                        .with(comTokenCsrf()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.erro").value("Usuário ou senha inválidos."));
+    }
+
+    @Test
+    @DisplayName("usuário que nem existe: a mesma mensagem genérica")
+    void loginUsuarioInexistente() throws Exception {
+        mvc.perform(post("/login").param("username", "fantasma").param("password", "qualquer")
+                        .with(comTokenCsrf()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.erro").value("Usuário ou senha inválidos."));
+    }
 }

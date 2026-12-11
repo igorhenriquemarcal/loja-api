@@ -11,6 +11,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -30,6 +34,21 @@ public class SegurancaConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    // quem confere usuário + senha no login.
+    // o padrão do Spring confere "está desativado?" ANTES da senha. Aí, com QUALQUER senha,
+    // dava para descobrir que a conta "ana" existe (e está desativada): é a "enumeração de usuários".
+    // invertemos a ordem: 1º a senha; só se ela estiver CERTA conferimos se a conta está ativa.
+    // assim a mensagem "usuário desativado" só aparece para quem já sabe a senha
+    @Bean
+    public AuthenticationProvider conferirLogin(UsuarioDetailsService usuarioDetailsService,
+                                                PasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider provedor = new DaoAuthenticationProvider(usuarioDetailsService);
+        provedor.setPasswordEncoder(passwordEncoder);
+        provedor.setPreAuthenticationChecks(usuario -> { });   // antes da senha: nada
+        provedor.setPostAuthenticationChecks(new AccountStatusUserDetailsChecker());   // depois: ativo? bloqueado?
+        return provedor;
     }
 
     @Bean
@@ -67,8 +86,14 @@ public class SegurancaConfig {
                     .loginProcessingUrl("/login")
                     // a tela usa fetch: em vez de "redirecionar", respondemos só com o código
                     .successHandler((pedido, resposta, autenticacao) -> resposta.setStatus(204))
-                    .failureHandler((pedido, resposta, erro) ->
-                            responderJson(resposta, 401, "Usuário ou senha inválidos."))
+                    // DisabledException = senha certa, mas o gerente desativou a conta
+                    .failureHandler((pedido, resposta, erro) -> {
+                        if (erro instanceof DisabledException) {
+                            responderJson(resposta, 403, "Usuário desativado. Entre em contato com o suporte.");
+                        } else {
+                            responderJson(resposta, 401, "Usuário ou senha inválidos.");
+                        }
+                    })
                     .permitAll())
 
             // 3. LOGIN "por cabeçalho" (HTTP Basic): para ferramentas como curl e o requisicoes.http
